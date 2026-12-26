@@ -1,271 +1,900 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blockly Studio</title>
-  <style>
-    * { box-sizing: border-box; font-family: Arial, sans-serif; }
-    body { margin: 0; background: #f3f6fb; color: #1f2937; }
-    header {
-      background: #1e293b; color: #fff; padding: 10px 16px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    }
-    .brand { font-weight: bold; font-size: 18px; margin-right: 12px; }
-    nav button, .actions button, select {
-      padding: 7px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px;
-    }
-    nav button { background: #334155; color: #fff; }
-    nav button.active { background: #2563eb; }
-    .run-btn { background: #16a34a; color: #fff; font-weight: bold; }
-    .reset-btn { background: #e2e8f0; color: #111827; }
-    .actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .page { display: none; padding: 16px; }
-    .page.active { display: block; }
-    .card {
-      background: #fff; border-radius: 10px; padding: 16px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 14px;
-    }
-    .workspace-grid {
-      display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: start;
-    }
-    #blocklyArea { width: 100%; height: 460px; border-radius: 8px; overflow: hidden; }
-    #stageCanvas {
-      width: 100%; height: 300px; background: #ffffff;
-      border: 2px solid #cbd5e1; border-radius: 8px; display: block;
-    }
-    .status-msg {
-      margin-top: 8px; padding: 8px 10px; border-radius: 6px;
-      background: #eff6ff; color: #1d4ed8; font-size: 13px; min-height: 20px;
-    }
-    .submission-item {
-      border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-top: 8px; background: #fafafa;
-    }
-    @media (max-width: 820px) {
-      .workspace-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  <title>Blockly Editor (use when Blockly Demo service ended)</title>
   <script src="https://unpkg.com/blockly/blockly.min.js"></script>
-  <script src="https://unpkg.com/blockly/javascript_compressed.js"></script>
+  <script src="https://unpkg.com/blockly/javascript.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --bg-input: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --font-ui: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg-main);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-group, .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, select, input, textarea {
+      font-family: var(--font-ui);
+      color: var(--text);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    button.success {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    button.active-tab {
+      background: #1e3a8a;
+      border-color: #60a5fa;
+    }
+
+    .class-code, .mono, input[type="text"] {
+      font-family: var(--font-mono);
+    }
+
+    .class-code {
+      background: var(--bg-input);
+      color: #7dd3fc;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .view {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      min-height: calc(100vh - 76px);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #blocklyDiv {
+      width: 100%;
+      height: 540px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .blocklyText {
+      font-family: var(--font-ui) !important;
+      font-weight: 500;
+    }
+
+    canvas#stageCanvas {
+      width: 100%;
+      max-width: 480px;
+      height: 320px;
+      align-self: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .console-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      height: 120px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-list, .list-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-item, .sub-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .grow { flex: 1; min-width: 160px; }
+  </style>
 </head>
 <body>
   <header>
-    <div class="brand">Blockly Studio</div>
-    <nav>
-      <button id="nav-home" class="active" onclick="showPage('home')">Home</button>
-      <button id="nav-workspace" onclick="showPage('workspace')">Workspace</button>
-      <button id="nav-profile" onclick="showPage('profile')">Profile</button>
-      <button id="nav-classroom" onclick="showPage('classroom')">Classroom</button>
-    </nav>
-    <div class="actions">
-      <label for="rendererSelect" style="font-size:13px;">Renderer:</label>
+    <div class="brand">
+      <span>Blockly Studio</span>
+      <span class="meta">Tài khoản: <strong id="headerUser">Chưa đăng nhập</strong></span>
+      <span class="meta">Lớp: <span id="headerClass" class="class-code">---</span></span>
+    </div>
+
+    <div class="nav-group">
+      <button id="tab-home" class="active-tab" onclick="switchView('home')">Trang chủ</button>
+      <button id="tab-workspace" onclick="switchView('workspace')">Workspace</button>
+      <button id="tab-classroom" onclick="switchView('classroom')">Lớp học</button>
+      <button id="tab-profile" onclick="switchView('profile')">Profile</button>
+    </div>
+
+    <div class="toolbar-group">
+      <label class="meta" for="rendererSelect">Theme:</label>
       <select id="rendererSelect" onchange="changeRenderer(this.value)">
-        <option value="geras">Geras</option>
         <option value="zelos">Zelos</option>
+        <option value="geras">Geras</option>
         <option value="thrasos">Thrasos</option>
       </select>
-      <button class="run-btn" onclick="runTurtleCode()">Run Code</button>
-      <button class="reset-btn" onclick="resetStage()">Reset Stage</button>
     </div>
   </header>
 
-  <!-- HOME -->
-  <section id="page-home" class="page active">
-    <div class="card">
-      <h2>Welcome to Blockly Studio</h2>
-      <p>Build Turtle drawings with English blocks, switch block renderers, and send your workspace to your teacher in Classroom.</p>
-      <button class="run-btn" onclick="showPage('workspace')">Open Workspace</button>
+  <!-- TRANG CHỦ -->
+  <section id="view-home" class="view active">
+    <div class="cards-grid">
+      <div class="card">
+        <h3>Sân khấu lập trình trực quan</h3>
+        <p class="meta">Ghép khối chuẩn, vẽ hình với Turtle, giải mê cung với Maze và xuất kết quả ra Console.</p>
+        <div class="row">
+          <button class="primary" onclick="switchView('workspace')">Mở Workspace</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Lớp học &amp; nộp bài</h3>
+        <p class="meta">Tạo hoặc nhập mã lớp ngẫu nhiên, trò chuyện lịch sự trong lớp và gửi bài cho giáo viên.</p>
+        <div class="row">
+          <button onclick="switchView('classroom')">Vào Lớp học</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Hồ sơ cá nhân</h3>
+        <p class="meta">Lưu hồ sơ học sinh hoặc giáo viên ngay trên trình duyệt bằng <code>localStorage</code>.</p>
+        <div class="row">
+          <button onclick="switchView('profile')">Mở Profile</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- WORKSPACE -->
-  <section id="page-workspace" class="page">
+  <section id="view-workspace" class="view">
     <div class="workspace-grid">
-      <div class="card" style="padding:8px;">
-        <div id="blocklyArea"></div>
-      </div>
-      <div class="card">
-        <h3>Turtle Stage</h3>
-        <canvas id="stageCanvas" width="420" height="300"></canvas>
-        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="run-btn" onclick="runTurtleCode()">Run Code</button>
-          <button class="reset-btn" onclick="resetStage()">Reset Stage</button>
-          <button class="reset-btn" onclick="saveWorkspace()">Save to Profile</button>
+      <div class="panel">
+        <div class="row">
+          <button class="primary" onclick="runWorkspaceCode()">Run Code</button>
+          <button onclick="resetStage()">Reset Stage</button>
+          <button onclick="saveWorkspaceXml()">Lưu bài nháp</button>
+          <button onclick="clearWorkspaceBlocks()">Xóa khối</button>
+          <select id="stageModeSelect" onchange="resetStage()">
+            <option value="turtle">Sân khấu Turtle</option>
+            <option value="maze">Sân khấu Maze</option>
+          </select>
         </div>
-        <div id="workspaceStatus" class="status-msg">Ready.</div>
+        <div id="blocklyDiv"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content: space-between;">
+          <strong>Sân khấu (&lt;canvas&gt;)</strong>
+          <span class="meta" id="stageHint">Turtle: Rùa vẽ tại tâm | Maze: Đưa rùa tới ô đích</span>
+        </div>
+        <canvas id="stageCanvas" width="480" height="320"></canvas>
+
+        <strong>Console / Log</strong>
+        <div id="consoleOutput" class="console-box"></div>
+
+        <strong>Gửi bài cho giáo viên</strong>
+        <div class="row">
+          <input id="submissionNote" class="grow" type="text" placeholder="Ghi chú ngắn về bài làm..." />
+          <button class="success" onclick="submitWorkToTeacher()">Gửi bài cho giáo viên</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LỚP HỌC -->
+  <section id="view-classroom" class="view">
+    <div class="cards-grid">
+      <div class="card">
+        <h3>Quản lý mã lớp ngẫu nhiên</h3>
+        <div class="row">
+          <input id="newClassName" class="grow" type="text" placeholder="Tên lớp mới (VD: Tin học 6A)" />
+          <button class="primary" onclick="createClassroom()">Tạo mã lớp</button>
+        </div>
+        <div class="row">
+          <input id="joinClassCode" class="grow" type="text" maxlength="6" placeholder="Nhập mã lớp 6 ký tự" />
+          <button onclick="joinClassroomByInput()">Tham gia</button>
+        </div>
+        <div class="meta">Lớp hiện tại: <span id="activeClassInfo">Chưa chọn lớp nào</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Chat lớp học</h3>
+        <div id="chatMessages" class="chat-list"></div>
+        <div class="row">
+          <input id="chatInput" class="grow" type="text" placeholder="Trao đổi lịch sự về bài học..." onkeydown="if(event.key==='Enter') sendChatMessage()" />
+          <button class="primary" onclick="sendChatMessage()">Gửi</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Bài nộp của lớp</h3>
+        <div id="submissionsList" class="list-box"></div>
       </div>
     </div>
   </section>
 
   <!-- PROFILE -->
-  <section id="page-profile" class="page">
-    <div class="card">
-      <h2>Student Profile</h2>
-      <p><strong>Name:</strong> Student Account</p>
-      <p><strong>Saved Workspaces:</strong> <span id="savedCount">0</span></p>
-      <div id="savedList"></div>
-    </div>
-  </section>
-
-  <!-- CLASSROOM -->
-  <section id="page-classroom" class="page">
-    <div class="card">
-      <h2>Classroom Submission</h2>
-      <p>Send your current workspace to your teacher for review.</p>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input id="classNameInput" type="text" value="Class 5A" placeholder="Class name" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;" />
-        <input id="studentNoteInput" type="text" placeholder="Short note for teacher" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:220px;" />
-        <button class="run-btn" onclick="submitToClassroom()">Send to Teacher</button>
+  <section id="view-profile" class="view">
+    <div class="cards-grid">
+      <div class="card">
+        <h3>Tài khoản cục bộ</h3>
+        <div class="row">
+          <input id="profileNameInput" class="grow" type="text" placeholder="Tên hiển thị lịch sự" />
+          <select id="profileRoleInput">
+            <option value="student">Học sinh</option>
+            <option value="teacher">Giáo viên</option>
+          </select>
+          <button class="primary" onclick="saveProfile()">Lưu tài khoản</button>
+        </div>
+        <p class="meta">Dữ liệu lưu cục bộ trên trình duyệt, khuyến khích dùng tên gọi và nội dung trao đổi lịch sự.</p>
       </div>
-      <div id="classroomStatus" class="status-msg">No submission sent yet.</div>
-      <h3 style="margin-top:16px;">Sent Submissions</h3>
-      <div id="submissionsList"></div>
+
+      <div class="card">
+        <h3>Bài làm đã lưu trên máy</h3>
+        <div id="savedDraftsList" class="list-box"></div>
+      </div>
     </div>
   </section>
 
-  <xml id="toolbox" style="display: none">
-    <category name="Turtle" colour="#16a34a">
-      <block type="turtle_move">
-        <field name="STEPS">80</field>
-      </block>
-      <block type="turtle_turn">
-        <field name="ANGLE">90</field>
-      </block>
-      <block type="turtle_color">
-        <field name="COLOR">#2563eb</field>
-      </block>
+  <!-- TOOLBOX ĐẦY ĐỦ -->
+  <xml id="toolbox" style="display: none;">
+    <category name="Logic" colour="#5b80a5">
+      <block type="controls_if"></block>
+      <block type="logic_compare"></block>
+      <block type="logic_operation"></block>
+      <block type="logic_negate"></block>
+      <block type="logic_boolean"></block>
+      <block type="logic_null"></block>
+      <block type="logic_ternary"></block>
     </category>
-    <category name="Loops" colour="#0284c7">
+
+    <category name="Loops" colour="#5ba55b">
       <block type="controls_repeat_ext">
         <value name="TIMES">
-          <shadow type="math_number">
-            <field name="NUM">4</field>
-          </shadow>
+          <shadow type="math_number"><field name="NUM">10</field></shadow>
         </value>
       </block>
+      <block type="controls_whileUntil"></block>
+      <block type="controls_for">
+        <field name="VAR">i</field>
+        <value name="FROM"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="TO"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+        <value name="BY"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+      </block>
+      <block type="controls_forEach">
+        <field name="VAR">j</field>
+      </block>
+      <block type="controls_flow_statements">
+        <field name="FLOW">BREAK</field>
+      </block>
+      <block type="controls_flow_statements">
+        <field name="FLOW">CONTINUE</field>
+      </block>
+    </category>
+
+    <category name="Math" colour="#5b67a5">
+      <block type="math_number"><field name="NUM">123</field></block>
+      <block type="math_arithmetic">
+        <value name="A"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="B"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+      </block>
+      <block type="math_single">
+        <value name="NUM"><shadow type="math_number"><field name="NUM">9</field></shadow></value>
+      </block>
+      <block type="math_trig">
+        <value name="NUM"><shadow type="math_number"><field name="NUM">45</field></shadow></value>
+      </block>
+      <block type="math_constant"></block>
+      <block type="math_number_property">
+        <value name="NUMBER_TO_CHECK"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+      </block>
+      <block type="math_round">
+        <value name="NUM"><shadow type="math_number"><field name="NUM">3.1</field></shadow></value>
+      </block>
+      <block type="math_on_list"></block>
+      <block type="math_modulo">
+        <value name="DIVIDEND"><shadow type="math_number"><field name="NUM">64</field></shadow></value>
+        <value name="DIVISOR"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+      </block>
+      <block type="math_constrain">
+        <value name="VALUE"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
+        <value name="LOW"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="HIGH"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+      </block>
+      <block type="math_random_int">
+        <value name="FROM"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="TO"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+      </block>
+      <block type="math_random_float"></block>
+      <block type="math_atan2">
+        <value name="X"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="Y"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+      </block>
+    </category>
+
+    <category name="Text" colour="#5ba58c">
+      <block type="text"></block>
+      <block type="text_join"></block>
+      <block type="text_append">
+        <field name="VAR">item</field>
+        <value name="TEXT"><shadow type="text"></shadow></value>
+      </block>
+      <block type="text_length">
+        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_isEmpty">
+        <value name="VALUE"><shadow type="text"></shadow></value>
+      </block>
+      <block type="text_indexOf">
+        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+        <value name="FIND"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_charAt">
+        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_getSubstring">
+        <value name="STRING"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_changeCase">
+        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_trim">
+        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_print">
+        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_prompt_ext">
+        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
+      </block>
+      <block type="text_count">
+        <value name="SUB"><shadow type="text"></shadow></value>
+        <value name="TEXT"><shadow type="text"></shadow></value>
+      </block>
+      <block type="text_replace">
+        <value name="FROM"><shadow type="text"></shadow></value>
+        <value name="TO"><shadow type="text"></shadow></value>
+        <value name="TEXT"><shadow type="text"></shadow></value>
+      </block>
+      <block type="text_reverse">
+        <value name="TEXT"><shadow type="text"></shadow></value>
+      </block>
+    </category>
+
+    <category name="Lists" colour="#745ba5">
+      <block type="lists_create_empty"></block>
+      <block type="lists_create_with"></block>
+      <block type="lists_repeat">
+        <value name="NUM"><shadow type="math_number"><field name="NUM">5</field></shadow></value>
+      </block>
+      <block type="lists_length"></block>
+      <block type="lists_isEmpty"></block>
+      <block type="lists_indexOf"></block>
+      <block type="lists_getIndex"></block>
+      <block type="lists_setIndex"></block>
+      <block type="lists_getSublist"></block>
+      <block type="lists_split">
+        <value name="DELIM"><shadow type="text"><field name="TEXT">,</field></shadow></value>
+      </block>
+      <block type="lists_sort"></block>
+      <block type="lists_reverse"></block>
+    </category>
+
+    <category name="Variables" colour="#a55b80" custom="VARIABLE"></category>
+    <category name="Functions" colour="#995ba5" custom="PROCEDURE"></category>
+
+    <sep></sep>
+
+    <category name="Turtle" colour="#2dd4bf">
+      <block type="turtle_move">
+        <value name="STEPS"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
+      </block>
+      <block type="turtle_turn">
+        <value name="ANGLE"><shadow type="math_number"><field name="NUM">90</field></shadow></value>
+      </block>
+      <block type="turtle_pen">
+        <field name="STATE">DOWN</field>
+      </block>
+      <block type="turtle_width">
+        <value name="WIDTH"><shadow type="math_number"><field name="NUM">2</field></shadow></value>
+      </block>
+      <block type="turtle_set_colour">
+        <value name="COLOUR"><shadow type="colour_picker"><field name="COLOUR">#ff0000</field></shadow></value>
+      </block>
+      <block type="turtle_visibility">
+        <field name="VIS">HIDE</field>
+      </block>
+      <block type="turtle_print">
+        <value name="TEXT"><shadow type="text"><field name="TEXT">Hello</field></shadow></value>
+      </block>
+      <block type="turtle_font"></block>
+    </category>
+
+    <category name="Colours" colour="#a5745b">
+      <block type="colour_picker"><field name="COLOUR">#ff0000</field></block>
+      <block type="colour_random"></block>
+      <block type="colour_rgb">
+        <value name="RED"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+        <value name="GREEN"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
+        <value name="BLUE"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+      </block>
+      <block type="colour_blend">
+        <value name="COLOUR1"><shadow type="colour_picker"><field name="COLOUR">#ff0000</field></shadow></value>
+        <value name="COLOUR2"><shadow type="colour_picker"><field name="COLOUR">#0000ff</field></shadow></value>
+        <value name="RATIO"><shadow type="math_number"><field name="NUM">0.5</field></shadow></value>
+      </block>
+    </category>
+
+    <category name="Maze" colour="#8b5cf6">
+      <block type="maze_move_forward"></block>
+      <block type="maze_turn">
+        <field name="DIR">LEFT</field>
+      </block>
+      <block type="maze_repeat_until_goal"></block>
+      <block type="maze_if_path"></block>
+      <block type="maze_if_else_path"></block>
     </category>
   </xml>
 
   <script>
-    const TURTLE_BLOCKS_JSON = [
+    const STORAGE_KEYS = {
+      profile: "bs_profile_v1",
+      classes: "bs_classes_v1",
+      activeClass: "bs_active_class_v1",
+      chats: "bs_chats_v1",
+      submissions: "bs_submissions_v1",
+      drafts: "bs_drafts_v1",
+      renderer: "bs_renderer_v1"
+    };
+
+    const jsGen = Blockly.JavaScript;
+
+    // In ra Console của trình duyệt và khung log trên màn hình
+    function logConsole(msg) {
+      console.log(msg);
+      const box = document.getElementById("consoleOutput");
+      if (box) {
+        box.textContent += String(msg) + "\n";
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    jsGen.forBlock["text_print"] = function (block) {
+      const msg = jsGen.valueToCode(block, "TEXT", jsGen.ORDER_NONE) || "''";
+      return `logConsole(${msg});\n`;
+    };
+
+    // Khối Turtle (chỉ dành cho sân khấu Turtle)
+    Blockly.defineBlocksWithJsonArray([
       {
         type: "turtle_move",
-        message0: "move forward %1 steps",
-        args0: [{ type: "field_number", name: "STEPS", value: 80, min: -500, max: 500 }],
+        message0: "move %1 by %2",
+        args0: [
+          { type: "field_dropdown", name: "DIR", options: [["forward", "FORWARD"], ["backward", "BACKWARD"]] },
+          { type: "input_value", name: "STEPS", check: "Number" }
+        ],
         previousStatement: null,
         nextStatement: null,
-        colour: 140,
-        tooltip: "Move the turtle forward by a number of steps"
+        colour: 168
       },
       {
         type: "turtle_turn",
-        message0: "turn right %1 degrees",
-        args0: [{ type: "field_number", name: "ANGLE", value: 90, min: -360, max: 360 }],
+        message0: "turn %1 by %2",
+        args0: [
+          { type: "field_dropdown", name: "DIR", options: [["right ↻", "RIGHT"], ["left ↺", "LEFT"]] },
+          { type: "input_value", name: "ANGLE", check: "Number" }
+        ],
         previousStatement: null,
         nextStatement: null,
-        colour: 140,
-        tooltip: "Turn the turtle clockwise"
+        colour: 168
       },
       {
-        type: "turtle_color",
-        message0: "set pen color %1",
-        args0: [{ type: "field_colour", name: "COLOR", colour: "#2563eb" }],
+        type: "turtle_pen",
+        message0: "pen %1",
+        args0: [
+          { type: "field_dropdown", name: "STATE", options: [["down", "DOWN"], ["up", "UP"]] }
+        ],
         previousStatement: null,
         nextStatement: null,
-        colour: 140,
-        tooltip: "Change the turtle drawing color"
+        colour: 168
+      },
+      {
+        type: "turtle_width",
+        message0: "set width to %1",
+        args0: [{ type: "input_value", name: "WIDTH", check: "Number" }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 168
+      },
+      {
+        type: "turtle_set_colour",
+        message0: "set colour to %1",
+        args0: [{ type: "input_value", name: "COLOUR", check: "Colour" }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 168
+      },
+      {
+        type: "turtle_visibility",
+        message0: "%1 turtle",
+        args0: [
+          { type: "field_dropdown", name: "VIS", options: [["hide", "HIDE"], ["show", "SHOW"]] }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 168
+      },
+      {
+        type: "turtle_print",
+        message0: "print %1",
+        args0: [{ type: "input_value", name: "TEXT" }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 168
+      },
+      {
+        type: "turtle_font",
+        message0: "font %1 font size %2 %3",
+        args0: [
+          { type: "field_dropdown", name: "FONT", options: [["Arial", "Arial"], ["JetBrains Mono", "JetBrains Mono"], ["Georgia", "Georgia"]] },
+          { type: "field_number", name: "SIZE", value: 18, min: 8, max: 72 },
+          { type: "field_dropdown", name: "STYLE", options: [["normal", "normal"], ["bold", "bold"], ["italic", "italic"]] }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 168
       }
-    ];
+    ]);
 
-    let workspace = null;
-    let currentRenderer = "geras";
-    const savedWorkspaces = [];
-    const submissions = [];
-
-    const turtleState = {
-      x: 210,
-      y: 150,
-      angle: 0,
-      color: "#2563eb"
+    jsGen.forBlock["turtle_move"] = function (block) {
+      const dir = block.getFieldValue("DIR");
+      const steps = jsGen.valueToCode(block, "STEPS", jsGen.ORDER_NONE) || "0";
+      return `__turtleMove("${dir}", ${steps});\n`;
     };
 
-    function registerBlocksAndGenerators() {
-      Blockly.defineBlocksWithJsonArray(TURTLE_BLOCKS_JSON);
+    jsGen.forBlock["turtle_turn"] = function (block) {
+      const dir = block.getFieldValue("DIR");
+      const angle = jsGen.valueToCode(block, "ANGLE", jsGen.ORDER_NONE) || "0";
+      return `__turtleTurn("${dir}", ${angle});\n`;
+    };
 
-      const gen = Blockly.JavaScript;
-      gen.forBlock["turtle_move"] = function(block) {
-        const steps = Number(block.getFieldValue("STEPS")) || 0;
-        return `turtleMove(${steps});\n`;
-      };
-      gen.forBlock["turtle_turn"] = function(block) {
-        const angle = Number(block.getFieldValue("ANGLE")) || 0;
-        return `turtleTurn(${angle});\n`;
-      };
-      gen.forBlock["turtle_color"] = function(block) {
-        const color = block.getFieldValue("COLOR") || "#2563eb";
-        return `turtleColor(${JSON.stringify(color)});\n`;
-      };
-    }
+    jsGen.forBlock["turtle_pen"] = function (block) {
+      return `__turtlePen("${block.getFieldValue("STATE")}");\n`;
+    };
 
+    jsGen.forBlock["turtle_width"] = function (block) {
+      const w = jsGen.valueToCode(block, "WIDTH", jsGen.ORDER_NONE) || "1";
+      return `__turtleWidth(${w});\n`;
+    };
+
+    jsGen.forBlock["turtle_set_colour"] = function (block) {
+      const col = jsGen.valueToCode(block, "COLOUR", jsGen.ORDER_NONE) || "'#ffffff'";
+      return `__turtleSetColour(${col});\n`;
+    };
+
+    jsGen.forBlock["turtle_visibility"] = function (block) {
+      return `__turtleVisibility("${block.getFieldValue("VIS")}");\n`;
+    };
+
+    jsGen.forBlock["turtle_print"] = function (block) {
+      const txt = jsGen.valueToCode(block, "TEXT", jsGen.ORDER_NONE) || "''";
+      return `__turtlePrint(${txt});\n`;
+    };
+
+    jsGen.forBlock["turtle_font"] = function (block) {
+      return `__turtleFont("${block.getFieldValue("FONT")}", ${block.getFieldValue("SIZE")}, "${block.getFieldValue("STYLE")}");\n`;
+    };
+
+    // Khối Maze (không có màu)
+    Blockly.defineBlocksWithJsonArray([
+      {
+        type: "maze_move_forward",
+        message0: "move forward",
+        previousStatement: null,
+        nextStatement: null,
+        colour: 258
+      },
+      {
+        type: "maze_turn",
+        message0: "turn %1",
+        args0: [
+          { type: "field_dropdown", name: "DIR", options: [["left ↺", "LEFT"], ["right ↻", "RIGHT"]] }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 258
+      },
+      {
+        type: "maze_repeat_until_goal",
+        message0: "repeat until goal %1 do %2",
+        args0: [
+          { type: "field_label", name: "GOAL", text: "📍" },
+          { type: "input_statement", name: "DO" }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 120
+      },
+      {
+        type: "maze_if_path",
+        message0: "if path %1 do %2",
+        args0: [
+          { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
+          { type: "input_statement", name: "DO" }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 210
+      },
+      {
+        type: "maze_if_else_path",
+        message0: "if path %1 do %2 else %3",
+        args0: [
+          { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
+          { type: "input_statement", name: "DO" },
+          { type: "input_statement", name: "ELSE" }
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 210
+      }
+    ]);
+
+    jsGen.forBlock["maze_move_forward"] = function () {
+      return `__mazeMoveForward();\n`;
+    };
+
+    jsGen.forBlock["maze_turn"] = function (block) {
+      return `__mazeTurn("${block.getFieldValue("DIR")}");\n`;
+    };
+
+    jsGen.forBlock["maze_repeat_until_goal"] = function (block) {
+      const branch = jsGen.statementToCode(block, "DO");
+      return `let __guard = 0;\nwhile (!__mazeAtGoal()) {\n  if (++__guard > 300) { logConsole("Dừng vòng lặp Maze an toàn."); break; }\n${branch}}\n`;
+    };
+
+    jsGen.forBlock["maze_if_path"] = function (block) {
+      const dir = block.getFieldValue("DIR");
+      const branch = jsGen.statementToCode(block, "DO");
+      return `if (__mazeHasPath("${dir}")) {\n${branch}}\n`;
+    };
+
+    jsGen.forBlock["maze_if_else_path"] = function (block) {
+      const dir = block.getFieldValue("DIR");
+      const branchDo = jsGen.statementToCode(block, "DO");
+      const branchElse = jsGen.statementToCode(block, "ELSE");
+      return `if (__mazeHasPath("${dir}")) {\n${branchDo}} else {\n${branchElse}}\n`;
+    };
+
+    // Khởi tạo Workspace
+    let workspace = null;
     function initWorkspace(rendererName) {
-      if (typeof Blockly === "undefined") {
-        setStatus("workspaceStatus", "Blockly library did not load. Check internet connection.");
-        return;
-      }
-      let xmlDom = null;
-      if (workspace) {
-        xmlDom = Blockly.Xml.workspaceToDom(workspace);
-        workspace.dispose();
-      }
-      workspace = Blockly.inject("blocklyArea", {
+      const savedXml = workspace ? Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)) : null;
+      if (workspace) workspace.dispose();
+      workspace = Blockly.inject("blocklyDiv", {
         toolbox: document.getElementById("toolbox"),
-        renderer: rendererName,
-        trashcan: true
+        renderer: rendererName || "zelos",
+        trashcan: true,
+        scrollbars: true
       });
-      if (xmlDom) {
-        Blockly.Xml.domToWorkspace(xmlDom, workspace);
-      } else {
-        const starterXml = Blockly.utils.xml.textToDom(`
-          <xml>
-            <block type="controls_repeat_ext" x="30" y="30">
-              <value name="TIMES">
-                <shadow type="math_number"><field name="NUM">4</field></shadow>
-              </value>
-              <statement name="DO">
-                <block type="turtle_move">
-                  <field name="STEPS">80</field>
-                  <next><block type="turtle_turn"><field name="ANGLE">90</field></block></next>
-                </block>
-              </statement>
-            </block>
-          </xml>
-        `);
-        Blockly.Xml.domToWorkspace(starterXml, workspace);
-      }
-      resetStage();
-    }
-
-    function changeRenderer(nextRenderer) {
-      currentRenderer = nextRenderer;
-      initWorkspace(currentRenderer);
-      setStatus("workspaceStatus", "Switched renderer to " + nextRenderer + ".");
-    }
-
-    function showPage(pageId) {
-      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-      document.getElementById("page-" + pageId).classList.add("active");
-      document.getElementById("nav-" + pageId).classList.add("active");
-      if (pageId === "workspace" && workspace) {
-        Blockly.svgResize(workspace);
+      if (savedXml) {
+        Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(savedXml), workspace);
       }
     }
 
-    function drawTurtleMarker(ctx) {
+    function changeRenderer(val) {
+      localStorage.setItem(STORAGE_KEYS.renderer, val);
+      initWorkspace(val);
+    }
+
+    // Sân khấu Turtle & Maze
+    const canvas = document.getElementById("stageCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // 0: đường đi, 1: tường, 2: đích. Hướng: 0=phải, 1=xuống, 2=trái, 3=lên
+    const MAZE_GRID = [
+      [1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 0, 0, 0, 1, 0, 2, 1],
+      [1, 0, 1, 0, 1, 0, 1, 1],
+      [1, 0, 1, 0, 0, 0, 0, 1],
+      [1, 0, 1, 1, 1, 1, 0, 1],
+      [1, 0, 0, 0, 0, 0, 0, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1]
+    ];
+
+    const stageState = {
+      x: 240,
+      y: 160,
+      angle: -90,
+      penDown: true,
+      lineWidth: 2,
+      colour: "#38bdf8",
+      visible: true,
+      fontFamily: "Arial",
+      fontSize: 18,
+      fontStyle: "normal",
+      mazeX: 1,
+      mazeY: 1,
+      mazeDir: 0
+    };
+
+    function drawMaze() {
+      const cell = 40;
+      const offsetX = (canvas.width - MAZE_GRID[0].length * cell) / 2;
+      const offsetY = (canvas.height - MAZE_GRID.length * cell) / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < MAZE_GRID.length; r++) {
+        for (let c = 0; c < MAZE_GRID[r].length; c++) {
+          const x = offsetX + c * cell;
+          const y = offsetY + r * cell;
+          const val = MAZE_GRID[r][c];
+          ctx.fillStyle = val === 1 ? "#334155" : val === 2 ? "#166534" : "#1e293b";
+          ctx.fillRect(x, y, cell - 2, cell - 2);
+          if (val === 2) {
+            ctx.fillStyle = "#86efac";
+            ctx.font = "bold 16px sans-serif";
+            ctx.fillText("★", x + 12, y + 25);
+          }
+        }
+      }
+
+      const px = offsetX + stageState.mazeX * cell + cell / 2 - 1;
+      const py = offsetY + stageState.mazeY * cell + cell / 2 - 1;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawTurtleMarker() {
+      if (!stageState.visible) return;
+      const rad = (stageState.angle * Math.PI) / 180;
       ctx.save();
-      ctx.translate(turtleState.x, turtleState.y);
-      ctx.rotate((turtleState.angle * Math.PI) / 180);
-      ctx.fillStyle = "#16a34a";
+      ctx.translate(stageState.x, stageState.y);
+      ctx.rotate(rad);
+      ctx.fillStyle = "#facc15";
       ctx.beginPath();
       ctx.moveTo(10, 0);
       ctx.lineTo(-7, -6);
@@ -277,133 +906,374 @@
     }
 
     function resetStage() {
-      const canvas = document.getElementById("stageCanvas");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      turtleState.x = canvas.width / 2;
-      turtleState.y = canvas.height / 2;
-      turtleState.angle = 0;
-      turtleState.color = "#2563eb";
-      drawTurtleMarker(ctx);
+      stageState.x = canvas.width / 2;
+      stageState.y = canvas.height / 2;
+      stageState.angle = -90;
+      stageState.penDown = true;
+      stageState.lineWidth = 2;
+      stageState.colour = "#38bdf8";
+      stageState.visible = true;
+      stageState.mazeX = 1;
+      stageState.mazeY = 1;
+      stageState.mazeDir = 0;
+
+      const mode = document.getElementById("stageModeSelect").value;
+      if (mode === "maze") {
+        document.getElementById("stageHint").textContent = "Maze: Đưa điểm xanh tới ô ★";
+        drawMaze();
+      } else {
+        document.getElementById("stageHint").textContent = "Turtle: Rùa vẽ tại tâm";
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawTurtleMarker();
+      }
     }
 
-    function turtleMove(steps) {
-      const canvas = document.getElementById("stageCanvas");
-      const ctx = canvas.getContext("2d");
-      const rad = (turtleState.angle * Math.PI) / 180;
-      const nextX = turtleState.x + Math.cos(rad) * steps;
-      const nextY = turtleState.y + Math.sin(rad) * steps;
-
-      ctx.strokeStyle = turtleState.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(turtleState.x, turtleState.y);
-      ctx.lineTo(nextX, nextY);
-      ctx.stroke();
-
-      turtleState.x = nextX;
-      turtleState.y = nextY;
+    function assertTurtleMode(blockName) {
+      if (document.getElementById("stageModeSelect").value !== "turtle") {
+        throw new Error(`Khối "${blockName}" chỉ dùng cho Sân khấu Turtle.`);
+      }
     }
 
-    function turtleTurn(angle) {
-      turtleState.angle = (turtleState.angle + angle) % 360;
+    function assertMazeMode(blockName) {
+      if (document.getElementById("stageModeSelect").value !== "maze") {
+        throw new Error(`Khối "${blockName}" chỉ dùng cho Sân khấu Maze.`);
+      }
     }
 
-    function turtleColor(color) {
-      turtleState.color = color;
+    window.__turtleMove = function (dir, steps) {
+      assertTurtleMode("move");
+      const dist = Number(steps) || 0;
+      const sign = dir === "BACKWARD" ? -1 : 1;
+      const rad = (stageState.angle * Math.PI) / 180;
+      const nx = stageState.x + Math.cos(rad) * dist * sign;
+      const ny = stageState.y + Math.sin(rad) * dist * sign;
+      if (stageState.penDown) {
+        ctx.strokeStyle = stageState.colour;
+        ctx.lineWidth = Math.max(1, Number(stageState.lineWidth) || 1);
+        ctx.beginPath();
+        ctx.moveTo(stageState.x, stageState.y);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+      }
+      stageState.x = nx;
+      stageState.y = ny;
+    };
+
+    window.__turtleTurn = function (dir, angle) {
+      assertTurtleMode("turn");
+      const deg = Number(angle) || 0;
+      stageState.angle += dir === "LEFT" ? -deg : deg;
+    };
+
+    window.__turtlePen = function (state) {
+      assertTurtleMode("pen");
+      stageState.penDown = state === "DOWN";
+    };
+
+    window.__turtleWidth = function (w) {
+      assertTurtleMode("set width to");
+      stageState.lineWidth = Number(w) || 1;
+    };
+
+    window.__turtleSetColour = function (col) {
+      assertTurtleMode("set colour to");
+      stageState.colour = col || "#ffffff";
+    };
+
+    window.__turtleVisibility = function (vis) {
+      assertTurtleMode("turtle visibility");
+      stageState.visible = vis === "SHOW";
+    };
+
+    window.__turtlePrint = function (txt) {
+      assertTurtleMode("turtle print");
+      ctx.fillStyle = stageState.colour;
+      ctx.font = `${stageState.fontStyle} ${stageState.fontSize}px ${stageState.fontFamily}`;
+      ctx.fillText(String(txt), stageState.x, stageState.y);
+    };
+
+    window.__turtleFont = function (font, size, style) {
+      assertTurtleMode("font");
+      stageState.fontFamily = font;
+      stageState.fontSize = Number(size) || 18;
+      stageState.fontStyle = style;
+    };
+
+    function getDirDelta(dir) {
+      if (dir === 0) return [1, 0];
+      if (dir === 1) return [0, 1];
+      if (dir === 2) return [-1, 0];
+      return [0, -1];
     }
 
-    function runTurtleCode() {
-      if (!workspace) {
-        setStatus("workspaceStatus", "Workspace is not ready yet.");
+    function targetDirFromRel(rel) {
+      if (rel === "LEFT") return (stageState.mazeDir + 3) % 4;
+      if (rel === "RIGHT") return (stageState.mazeDir + 1) % 4;
+      return stageState.mazeDir;
+    }
+
+    window.__mazeHasPath = function (rel) {
+      assertMazeMode("if path");
+      const [dx, dy] = getDirDelta(targetDirFromRel(rel));
+      const nx = stageState.mazeX + dx;
+      const ny = stageState.mazeY + dy;
+      return Boolean(MAZE_GRID[ny] && MAZE_GRID[ny][nx] !== undefined && MAZE_GRID[ny][nx] !== 1);
+    };
+
+    window.__mazeMoveForward = function () {
+      assertMazeMode("move forward");
+      if (window.__mazeHasPath("AHEAD")) {
+        const [dx, dy] = getDirDelta(stageState.mazeDir);
+        stageState.mazeX += dx;
+        stageState.mazeY += dy;
+        drawMaze();
+      } else {
+        logConsole("Maze: Có tường phía trước.");
+      }
+    };
+
+    window.__mazeTurn = function (rel) {
+      assertMazeMode("turn");
+      stageState.mazeDir = targetDirFromRel(rel);
+      drawMaze();
+    };
+
+    window.__mazeAtGoal = function () {
+      assertMazeMode("repeat until goal");
+      return MAZE_GRID[stageState.mazeY][stageState.mazeX] === 2;
+    };
+
+    function runWorkspaceCode() {
+      resetStage();
+      document.getElementById("consoleOutput").textContent = "";
+      const code = jsGen.workspaceToCode(workspace);
+      try {
+        new Function(code)();
+        if (document.getElementById("stageModeSelect").value === "turtle") {
+          drawTurtleMarker();
+        } else if (window.__mazeAtGoal()) {
+          logConsole("Maze: Đã tới đích thành công!");
+        }
+      } catch (err) {
+        logConsole("Lỗi thực thi: " + err.message);
+      }
+    }
+
+    function clearWorkspaceBlocks() {
+      workspace.clear();
+      resetStage();
+    }
+
+    // Lưu trữ cục bộ (Profile, Mã lớp ngẫu nhiên, Chat, Nộp bài)
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function sanitizeText(str) {
+      return String(str || "").trim().slice(0, 200);
+    }
+
+    function getProfile() {
+      return loadJson(STORAGE_KEYS.profile, { name: "Học sinh mới", role: "student" });
+    }
+
+    function saveProfile() {
+      const name = sanitizeText(document.getElementById("profileNameInput").value) || "Học sinh mới";
+      const role = document.getElementById("profileRoleInput").value;
+      saveJson(STORAGE_KEYS.profile, { name, role });
+      renderHeader();
+      logConsole(`Đã lưu tài khoản: ${name} (${role === "teacher" ? "Giáo viên" : "Học sinh"})`);
+    }
+
+    function generateClassCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const classes = loadJson(STORAGE_KEYS.classes, {});
+      let code = "";
+      do {
+        code = "";
+        for (let i = 0; i < 6; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+      } while (classes[code]);
+      return code;
+    }
+
+    function createClassroom() {
+      const className = sanitizeText(document.getElementById("newClassName").value) || "Lớp học mới";
+      const code = generateClassCode();
+      const profile = getProfile();
+      const classes = loadJson(STORAGE_KEYS.classes, {});
+      classes[code] = {
+        code,
+        className,
+        owner: profile.name,
+        createdAt: new Date().toLocaleString("vi-VN")
+      };
+      saveJson(STORAGE_KEYS.classes, classes);
+      localStorage.setItem(STORAGE_KEYS.activeClass, code);
+      document.getElementById("newClassName").value = "";
+      renderClassroom();
+      renderHeader();
+    }
+
+    function joinClassroomByInput() {
+      const code = sanitizeText(document.getElementById("joinClassCode").value).toUpperCase();
+      const classes = loadJson(STORAGE_KEYS.classes, {});
+      if (!classes[code]) {
+        logConsole("Không tìm thấy mã lớp: " + code);
         return;
       }
-      resetStage();
-      const code = Blockly.JavaScript.workspaceToCode(workspace);
-      try {
-        const runner = new Function("turtleMove", "turtleTurn", "turtleColor", code);
-        runner(turtleMove, turtleTurn, turtleColor);
-        const canvas = document.getElementById("stageCanvas");
-        drawTurtleMarker(canvas.getContext("2d"));
-        setStatus("workspaceStatus", "Code ran successfully.");
-      } catch (err) {
-        setStatus("workspaceStatus", "Could not run blocks: " + err.message);
+      localStorage.setItem(STORAGE_KEYS.activeClass, code);
+      document.getElementById("joinClassCode").value = "";
+      renderClassroom();
+      renderHeader();
+    }
+
+    function getActiveClassCode() {
+      return localStorage.getItem(STORAGE_KEYS.activeClass) || "";
+    }
+
+    function sendChatMessage() {
+      const code = getActiveClassCode();
+      if (!code) {
+        logConsole("Hãy tạo hoặc chọn một mã lớp trước khi chat.");
+        return;
+      }
+      const text = sanitizeText(document.getElementById("chatInput").value);
+      if (!text) return;
+      const profile = getProfile();
+      const chats = loadJson(STORAGE_KEYS.chats, {});
+      chats[code] = chats[code] || [];
+      chats[code].push({
+        sender: profile.name,
+        text,
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      });
+      saveJson(STORAGE_KEYS.chats, chats);
+      document.getElementById("chatInput").value = "";
+      renderClassroom();
+    }
+
+    function submitWorkToTeacher() {
+      const code = getActiveClassCode();
+      if (!code) {
+        logConsole("Hãy tham gia hoặc tạo mã lớp trước khi gửi bài.");
+        return;
+      }
+      const profile = getProfile();
+      const note = sanitizeText(document.getElementById("submissionNote").value) || "Bài làm Blockly";
+      const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+      const submissions = loadJson(STORAGE_KEYS.submissions, {});
+      submissions[code] = submissions[code] || [];
+      submissions[code].unshift({
+        student: profile.name,
+        note,
+        xml,
+        time: new Date().toLocaleString("vi-VN")
+      });
+      saveJson(STORAGE_KEYS.submissions, submissions);
+      document.getElementById("submissionNote").value = "";
+      logConsole(`Đã gửi bài vào lớp ${code}.`);
+      renderClassroom();
+    }
+
+    function saveWorkspaceXml() {
+      const profile = getProfile();
+      const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+      const drafts = loadJson(STORAGE_KEYS.drafts, []);
+      drafts.unshift({
+        id: Date.now(),
+        author: profile.name,
+        xml,
+        time: new Date().toLocaleString("vi-VN")
+      });
+      saveJson(STORAGE_KEYS.drafts, drafts.slice(0, 20));
+      logConsole("Đã lưu bản nháp vào Profile.");
+      renderDrafts();
+    }
+
+    function loadDraftXml(id) {
+      const drafts = loadJson(STORAGE_KEYS.drafts, []);
+      const found = drafts.find((d) => d.id === id);
+      if (!found) return;
+      workspace.clear();
+      Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(found.xml), workspace);
+      switchView("workspace");
+    }
+
+    function renderHeader() {
+      const p = getProfile();
+      const code = getActiveClassCode();
+      document.getElementById("headerUser").textContent = p.name;
+      document.getElementById("headerClass").textContent = code || "---";
+    }
+
+    function renderClassroom() {
+      const code = getActiveClassCode();
+      const classes = loadJson(STORAGE_KEYS.classes, {});
+      const infoEl = document.getElementById("activeClassInfo");
+      const chatEl = document.getElementById("chatMessages");
+      const subEl = document.getElementById("submissionsList");
+
+      if (!code || !classes[code]) {
+        infoEl.textContent = "Chưa chọn lớp nào";
+        chatEl.innerHTML = `<div class="meta">Chọn hoặc tạo mã lớp để xem chat.</div>`;
+        subEl.innerHTML = `<div class="meta">Chưa có bài nộp nào.</div>`;
+        return;
+      }
+
+      infoEl.innerHTML = `<span class="class-code">${code}</span> — <strong>${classes[code].className}</strong>`;
+
+      const chats = loadJson(STORAGE_KEYS.chats, {})[code] || [];
+      chatEl.innerHTML = chats.length
+        ? chats.map((m) => `<div class="chat-item"><div><strong>${m.sender}</strong> <span class="meta">(${m.time})</span></div><div>${m.text}</div></div>`).join("")
+        : `<div class="meta">Chưa có tin nhắn nào trong lớp.</div>`;
+
+      const subs = loadJson(STORAGE_KEYS.submissions, {})[code] || [];
+      subEl.innerHTML = subs.length
+        ? subs.map((s) => `<div class="sub-item"><div><strong>${s.student}</strong> <span class="meta">• ${s.time}</span></div><div>${s.note}</div></div>`).join("")
+        : `<div class="meta">Chưa có bài nộp nào cho mã lớp này.</div>`;
+    }
+
+    function renderDrafts() {
+      const drafts = loadJson(STORAGE_KEYS.drafts, []);
+      const el = document.getElementById("savedDraftsList");
+      el.innerHTML = drafts.length
+        ? drafts.map((d) => `<div class="sub-item row" style="justify-content:space-between;"><div><div><strong>${d.author}</strong></div><div class="meta">${d.time}</div></div><button onclick="loadDraftXml(${d.id})">Mở lại</button></div>`).join("")
+        : `<div class="meta">Chưa có bản nháp nào.</div>`;
+    }
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.querySelectorAll("header .nav-group button").forEach((b) => b.classList.remove("active-tab"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.getElementById("tab-" + name).classList.add("active-tab");
+      if (name === "workspace") {
+        Blockly.svgResize(workspace);
       }
     }
 
-    function saveWorkspace() {
-      if (!workspace) return;
-      const xmlText = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
-      savedWorkspaces.unshift({
-        time: new Date().toLocaleTimeString(),
-        renderer: currentRenderer,
-        xml: xmlText
-      });
-      renderProfile();
-      setStatus("workspaceStatus", "Saved workspace snapshot to Profile.");
-    }
+    // Khởi tạo ban đầu
+    const savedRenderer = localStorage.getItem(STORAGE_KEYS.renderer) || "zelos";
+    document.getElementById("rendererSelect").value = savedRenderer;
+    const prof = getProfile();
+    document.getElementById("profileNameInput").value = prof.name;
+    document.getElementById("profileRoleInput").value = prof.role;
 
-    function renderProfile() {
-      document.getElementById("savedCount").textContent = String(savedWorkspaces.length);
-      const listEl = document.getElementById("savedList");
-      listEl.innerHTML = savedWorkspaces.map((item, idx) => `
-        <div class="submission-item">
-          <strong>Save #${savedWorkspaces.length - idx}</strong> (${item.renderer}) at ${item.time}
-        </div>
-      `).join("");
-    }
-
-    function submitToClassroom() {
-      const className = document.getElementById("classNameInput").value.trim() || "General Class";
-      const note = document.getElementById("studentNoteInput").value.trim() || "Workspace submission";
-      const xmlText = workspace
-        ? Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace))
-        : "<xml></xml>";
-
-      submissions.unshift({
-        className,
-        note,
-        renderer: currentRenderer,
-        time: new Date().toLocaleTimeString(),
-        blocksLength: xmlText.length
-      });
-
-      document.getElementById("studentNoteInput").value = "";
-      setStatus("classroomStatus", "Sent workspace to " + className + " for teacher review.");
-      renderSubmissions();
-    }
-
-    function renderSubmissions() {
-      const listEl = document.getElementById("submissionsList");
-      listEl.innerHTML = submissions.map(sub => `
-        <div class="submission-item">
-          <strong>${escapeHtml(sub.className)}</strong> — ${escapeHtml(sub.note)}
-          <div style="font-size:12px; color:#4b5563; margin-top:4px;">
-            Renderer: ${escapeHtml(sub.renderer)} | Sent at: ${escapeHtml(sub.time)} | Data size: ${sub.blocksLength} chars
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function setStatus(id, message) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = message;
-    }
-
-    function escapeHtml(text) {
-      return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      registerBlocksAndGenerators();
-      initWorkspace(currentRenderer);
-      renderProfile();
-      renderSubmissions();
-    });
+    initWorkspace(savedRenderer);
+    resetStage();
+    renderHeader();
+    renderClassroom();
+    renderDrafts();
   </script>
 </body>
 </html>
