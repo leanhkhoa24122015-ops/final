@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blockly Studio</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f3f6fb; color: #1f2937; }
+    header {
+      background: #1e293b; color: #fff; padding: 10px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .brand { font-weight: bold; font-size: 18px; margin-right: 12px; }
+    nav button, .actions button, select {
+      padding: 7px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px;
+    }
+    nav button { background: #334155; color: #fff; }
+    nav button.active { background: #2563eb; }
+    .run-btn { background: #16a34a; color: #fff; font-weight: bold; }
+    .reset-btn { background: #e2e8f0; color: #111827; }
+    .actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .page { display: none; padding: 16px; }
+    .page.active { display: block; }
+    .card {
+      background: #fff; border-radius: 10px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 14px;
+    }
+    .workspace-grid {
+      display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: start;
+    }
+    #blocklyArea { width: 100%; height: 460px; border-radius: 8px; overflow: hidden; }
+    #stageCanvas {
+      width: 100%; height: 300px; background: #ffffff;
+      border: 2px solid #cbd5e1; border-radius: 8px; display: block;
+    }
+    .status-msg {
+      margin-top: 8px; padding: 8px 10px; border-radius: 6px;
+      background: #eff6ff; color: #1d4ed8; font-size: 13px; min-height: 20px;
+    }
+    .submission-item {
+      border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-top: 8px; background: #fafafa;
+    }
+    @media (max-width: 820px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly/javascript_compressed.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">Blockly Studio</div>
+    <nav>
+      <button id="nav-home" class="active" onclick="showPage('home')">Home</button>
+      <button id="nav-workspace" onclick="showPage('workspace')">Workspace</button>
+      <button id="nav-profile" onclick="showPage('profile')">Profile</button>
+      <button id="nav-classroom" onclick="showPage('classroom')">Classroom</button>
+    </nav>
+    <div class="actions">
+      <label for="rendererSelect" style="font-size:13px;">Renderer:</label>
+      <select id="rendererSelect" onchange="changeRenderer(this.value)">
+        <option value="geras">Geras</option>
+        <option value="zelos">Zelos</option>
+        <option value="thrasos">Thrasos</option>
+      </select>
+      <button class="run-btn" onclick="runTurtleCode()">Run Code</button>
+      <button class="reset-btn" onclick="resetStage()">Reset Stage</button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section id="page-home" class="page active">
+    <div class="card">
+      <h2>Welcome to Blockly Studio</h2>
+      <p>Build Turtle drawings with English blocks, switch block renderers, and send your workspace to your teacher in Classroom.</p>
+      <button class="run-btn" onclick="showPage('workspace')">Open Workspace</button>
+    </div>
+  </section>
+
+  <!-- WORKSPACE -->
+  <section id="page-workspace" class="page">
+    <div class="workspace-grid">
+      <div class="card" style="padding:8px;">
+        <div id="blocklyArea"></div>
+      </div>
+      <div class="card">
+        <h3>Turtle Stage</h3>
+        <canvas id="stageCanvas" width="420" height="300"></canvas>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="run-btn" onclick="runTurtleCode()">Run Code</button>
+          <button class="reset-btn" onclick="resetStage()">Reset Stage</button>
+          <button class="reset-btn" onclick="saveWorkspace()">Save to Profile</button>
+        </div>
+        <div id="workspaceStatus" class="status-msg">Ready.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="page-profile" class="page">
+    <div class="card">
+      <h2>Student Profile</h2>
+      <p><strong>Name:</strong> Student Account</p>
+      <p><strong>Saved Workspaces:</strong> <span id="savedCount">0</span></p>
+      <div id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- CLASSROOM -->
+  <section id="page-classroom" class="page">
+    <div class="card">
+      <h2>Classroom Submission</h2>
+      <p>Send your current workspace to your teacher for review.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input id="classNameInput" type="text" value="Class 5A" placeholder="Class name" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;" />
+        <input id="studentNoteInput" type="text" placeholder="Short note for teacher" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:220px;" />
+        <button class="run-btn" onclick="submitToClassroom()">Send to Teacher</button>
+      </div>
+      <div id="classroomStatus" class="status-msg">No submission sent yet.</div>
+      <h3 style="margin-top:16px;">Sent Submissions</h3>
+      <div id="submissionsList"></div>
+    </div>
+  </section>
+
+  <xml id="toolbox" style="display: none">
+    <category name="Turtle" colour="#16a34a">
+      <block type="turtle_move">
+        <field name="STEPS">80</field>
+      </block>
+      <block type="turtle_turn">
+        <field name="ANGLE">90</field>
+      </block>
+      <block type="turtle_color">
+        <field name="COLOR">#2563eb</field>
+      </block>
+    </category>
+    <category name="Loops" colour="#0284c7">
+      <block type="controls_repeat_ext">
+        <value name="TIMES">
+          <shadow type="math_number">
+            <field name="NUM">4</field>
+          </shadow>
+        </value>
+      </block>
+    </category>
+  </xml>
+
+  <script>
+    const TURTLE_BLOCKS_JSON = [
+      {
+        type: "turtle_move",
+        message0: "move forward %1 steps",
+        args0: [{ type: "field_number", name: "STEPS", value: 80, min: -500, max: 500 }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 140,
+        tooltip: "Move the turtle forward by a number of steps"
+      },
+      {
+        type: "turtle_turn",
+        message0: "turn right %1 degrees",
+        args0: [{ type: "field_number", name: "ANGLE", value: 90, min: -360, max: 360 }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 140,
+        tooltip: "Turn the turtle clockwise"
+      },
+      {
+        type: "turtle_color",
+        message0: "set pen color %1",
+        args0: [{ type: "field_colour", name: "COLOR", colour: "#2563eb" }],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 140,
+        tooltip: "Change the turtle drawing color"
+      }
+    ];
+
+    let workspace = null;
+    let currentRenderer = "geras";
+    const savedWorkspaces = [];
+    const submissions = [];
+
+    const turtleState = {
+      x: 210,
+      y: 150,
+      angle: 0,
+      color: "#2563eb"
+    };
+
+    function registerBlocksAndGenerators() {
+      Blockly.defineBlocksWithJsonArray(TURTLE_BLOCKS_JSON);
+
+      const gen = Blockly.JavaScript;
+      gen.forBlock["turtle_move"] = function(block) {
+        const steps = Number(block.getFieldValue("STEPS")) || 0;
+        return `turtleMove(${steps});\n`;
+      };
+      gen.forBlock["turtle_turn"] = function(block) {
+        const angle = Number(block.getFieldValue("ANGLE")) || 0;
+        return `turtleTurn(${angle});\n`;
+      };
+      gen.forBlock["turtle_color"] = function(block) {
+        const color = block.getFieldValue("COLOR") || "#2563eb";
+        return `turtleColor(${JSON.stringify(color)});\n`;
+      };
+    }
+
+    function initWorkspace(rendererName) {
+      if (typeof Blockly === "undefined") {
+        setStatus("workspaceStatus", "Blockly library did not load. Check internet connection.");
+        return;
+      }
+      let xmlDom = null;
+      if (workspace) {
+        xmlDom = Blockly.Xml.workspaceToDom(workspace);
+        workspace.dispose();
+      }
+      workspace = Blockly.inject("blocklyArea", {
+        toolbox: document.getElementById("toolbox"),
+        renderer: rendererName,
+        trashcan: true
+      });
+      if (xmlDom) {
+        Blockly.Xml.domToWorkspace(xmlDom, workspace);
+      } else {
+        const starterXml = Blockly.utils.xml.textToDom(`
+          <xml>
+            <block type="controls_repeat_ext" x="30" y="30">
+              <value name="TIMES">
+                <shadow type="math_number"><field name="NUM">4</field></shadow>
+              </value>
+              <statement name="DO">
+                <block type="turtle_move">
+                  <field name="STEPS">80</field>
+                  <next><block type="turtle_turn"><field name="ANGLE">90</field></block></next>
+                </block>
+              </statement>
+            </block>
+          </xml>
+        `);
+        Blockly.Xml.domToWorkspace(starterXml, workspace);
+      }
+      resetStage();
+    }
+
+    function changeRenderer(nextRenderer) {
+      currentRenderer = nextRenderer;
+      initWorkspace(currentRenderer);
+      setStatus("workspaceStatus", "Switched renderer to " + nextRenderer + ".");
+    }
+
+    function showPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("page-" + pageId).classList.add("active");
+      document.getElementById("nav-" + pageId).classList.add("active");
+      if (pageId === "workspace" && workspace) {
+        Blockly.svgResize(workspace);
+      }
+    }
+
+    function drawTurtleMarker(ctx) {
+      ctx.save();
+      ctx.translate(turtleState.x, turtleState.y);
+      ctx.rotate((turtleState.angle * Math.PI) / 180);
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-7, -6);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function resetStage() {
+      const canvas = document.getElementById("stageCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      turtleState.x = canvas.width / 2;
+      turtleState.y = canvas.height / 2;
+      turtleState.angle = 0;
+      turtleState.color = "#2563eb";
+      drawTurtleMarker(ctx);
+    }
+
+    function turtleMove(steps) {
+      const canvas = document.getElementById("stageCanvas");
+      const ctx = canvas.getContext("2d");
+      const rad = (turtleState.angle * Math.PI) / 180;
+      const nextX = turtleState.x + Math.cos(rad) * steps;
+      const nextY = turtleState.y + Math.sin(rad) * steps;
+
+      ctx.strokeStyle = turtleState.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(turtleState.x, turtleState.y);
+      ctx.lineTo(nextX, nextY);
+      ctx.stroke();
+
+      turtleState.x = nextX;
+      turtleState.y = nextY;
+    }
+
+    function turtleTurn(angle) {
+      turtleState.angle = (turtleState.angle + angle) % 360;
+    }
+
+    function turtleColor(color) {
+      turtleState.color = color;
+    }
+
+    function runTurtleCode() {
+      if (!workspace) {
+        setStatus("workspaceStatus", "Workspace is not ready yet.");
+        return;
+      }
+      resetStage();
+      const code = Blockly.JavaScript.workspaceToCode(workspace);
+      try {
+        const runner = new Function("turtleMove", "turtleTurn", "turtleColor", code);
+        runner(turtleMove, turtleTurn, turtleColor);
+        const canvas = document.getElementById("stageCanvas");
+        drawTurtleMarker(canvas.getContext("2d"));
+        setStatus("workspaceStatus", "Code ran successfully.");
+      } catch (err) {
+        setStatus("workspaceStatus", "Could not run blocks: " + err.message);
+      }
+    }
+
+    function saveWorkspace() {
+      if (!workspace) return;
+      const xmlText = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+      savedWorkspaces.unshift({
+        time: new Date().toLocaleTimeString(),
+        renderer: currentRenderer,
+        xml: xmlText
+      });
+      renderProfile();
+      setStatus("workspaceStatus", "Saved workspace snapshot to Profile.");
+    }
+
+    function renderProfile() {
+      document.getElementById("savedCount").textContent = String(savedWorkspaces.length);
+      const listEl = document.getElementById("savedList");
+      listEl.innerHTML = savedWorkspaces.map((item, idx) => `
+        <div class="submission-item">
+          <strong>Save #${savedWorkspaces.length - idx}</strong> (${item.renderer}) at ${item.time}
+        </div>
+      `).join("");
+    }
+
+    function submitToClassroom() {
+      const className = document.getElementById("classNameInput").value.trim() || "General Class";
+      const note = document.getElementById("studentNoteInput").value.trim() || "Workspace submission";
+      const xmlText = workspace
+        ? Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace))
+        : "<xml></xml>";
+
+      submissions.unshift({
+        className,
+        note,
+        renderer: currentRenderer,
+        time: new Date().toLocaleTimeString(),
+        blocksLength: xmlText.length
+      });
+
+      document.getElementById("studentNoteInput").value = "";
+      setStatus("classroomStatus", "Sent workspace to " + className + " for teacher review.");
+      renderSubmissions();
+    }
+
+    function renderSubmissions() {
+      const listEl = document.getElementById("submissionsList");
+      listEl.innerHTML = submissions.map(sub => `
+        <div class="submission-item">
+          <strong>${escapeHtml(sub.className)}</strong> — ${escapeHtml(sub.note)}
+          <div style="font-size:12px; color:#4b5563; margin-top:4px;">
+            Renderer: ${escapeHtml(sub.renderer)} | Sent at: ${escapeHtml(sub.time)} | Data size: ${sub.blocksLength} chars
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setStatus(id, message) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = message;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      registerBlocksAndGenerators();
+      initWorkspace(currentRenderer);
+      renderProfile();
+      renderSubmissions();
+    });
+  </script>
+</body>
+</html>
