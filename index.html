@@ -1,1279 +1,2575 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blockly Editor (use when Blockly Demo service ended)</title>
-  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
-  <script src="https://unpkg.com/blockly/javascript.min.js"></script>
-  <style>
-    :root {
-      --bg-main: #0f172a;
-      --bg-panel: #111827;
-      --bg-card: #1e293b;
-      --bg-input: #0b1120;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --font-ui: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
-      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockly Studio</title>
+<style>
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #0f1726;
+    color: #f8fafc;
+    overflow: hidden;
+}
+header {
+    height: 62px;
+    background: linear-gradient(125deg, #25364e, #142032 55%, #0f1726);
+    border-bottom: 1px solid #334661;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #42c9a5;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+}
+.brand h2 { font-size: 16px; margin: 0 0 3px; }
+.brand small { font-size: 9px; letter-spacing: 1.5px; color: #9fb1c8; display: block; }
+.actions { display: flex; gap: 7px; align-items: center; overflow-x: auto; padding-bottom: 2px; }
+button, select, input { border: 0; border-radius: 8px; font-family: inherit; }
+button, select {
+    padding: 8px 11px;
+    background: #32445d;
+    color: #f8fafc;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+button:hover, select:hover { background: #425878; }
+button.run { background: #27c99a; color: #062b25; font-weight: 700; }
+button.run:hover { background: #36daa9; }
+button.danger { background: #822d3d; }
+button.danger:hover { background: #a1394d; }
+.link-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    padding: 1px 4px;
+    border-radius: 5px;
+    color: #7ef2ce;
+    font-size: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+}
+.link-author:hover { background: rgba(126, 242, 206, 0.12); text-decoration: underline; }
+.auth-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #1e2e44;
+    border: 1px solid #425979;
+    font-size: 12px;
+    color: #dce8f8;
+    white-space: nowrap;
+}
+.auth-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 12, 21, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+}
+.auth-modal-backdrop.open { display: flex; }
+.auth-modal {
+    width: 100%;
+    max-width: 340px;
+    background: #182538;
+    border: 1px solid #4d678c;
+    border-radius: 12px;
+    padding: 18px;
+}
+.auth-modal h3 { margin: 0 0 12px; font-size: 16px; }
+.auth-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.auth-field label { font-size: 12px; color: #c2d0e2; }
+.auth-field input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #485f80;
+    background: #0f1726;
+    color: #f8fafc;
+    font-size: 13px;
+}
+.auth-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.auth-message { min-height: 18px; font-size: 12px; color: #7ef2ce; margin-top: 8px; }
+.format-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: #182538;
+    border-bottom: 1px solid #334661;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.format-tab {
+    flex: none;
+    padding: 8px 15px;
+    border: 1px solid #526580;
+    border-radius: 7px;
+    background: #22334b;
+    color: #f8fafc;
+    font-size: 12px;
+}
+.format-tab.active { background: #42c9a5; color: #0e2926; border-color: #42c9a5; }
+.workspace-label {
+    height: 25px;
+    background: #182538;
+    padding: 5px 14px;
+    font-size: 11px;
+    color: #c2d0e2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+#workspaceView { height: calc(100% - 62px); display: flex; flex-direction: column; }
+.workspace-main {
+    flex: 1;
+    min-height: 180px;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    background: #0f1726;
+}
+#blocklyDiv { width: 100%; height: 100%; min-height: 180px; background: #ffffff; }
+.stage-sidebar {
+    background: #182538;
+    border-left: 1px solid #334661;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.stage-top select { padding: 5px 8px; font-size: 11px; }
+#stageCanvas {
+    width: 100%;
+    height: 210px;
+    background: #0f1726;
+    border: 1px solid #334661;
+    border-radius: 8px;
+}
+.stage-note { font-size: 11px; color: #9fb1c8; }
+.bottom {
+    height: 145px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #0f1726;
+    border-top: 2px solid #334661;
+}
+.panel { padding: 11px 16px; overflow: auto; min-width: 0; }
+.panel:first-child { border-right: 1px solid #334661; }
+.panel-title { color: #b2c3d8; font-size: 11px; font-weight: 700; margin-bottom: 9px; }
+#output, #code {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#output { color: #b7f5d3; }
+#code { color: #9bc9ff; }
+body.blocks-only .bottom { display: none; }
 
-    * { box-sizing: border-box; }
+.page-view { display: none; height: calc(100% - 62px); overflow: auto; padding: 24px 16px; }
+body.home-mode #workspaceView,
+body.projects-mode #workspaceView,
+body.class-mode #workspaceView { display: none; }
+body.home-mode #homeView { display: block; }
+body.projects-mode #projectsView { display: block; }
+body.class-mode #classView { display: block; }
 
-    body {
-      margin: 0;
-      font-family: var(--font-ui);
-      font-size: 14px;
-      line-height: 1.5;
-      background: var(--bg-main);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -0.01em;
-    }
-
-    .nav-group, .toolbar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    button, select, input, textarea {
-      font-family: var(--font-ui);
-      color: var(--text);
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    button:hover {
-      background: #273549;
-      border-color: #475569;
-    }
-
-    button.primary {
-      background: #0284c7;
-      border-color: #0ea5e9;
-      color: #ffffff;
-    }
-
-    button.primary:hover {
-      background: #0369a1;
-    }
-
-    button.success {
-      background: #15803d;
-      border-color: #22c55e;
-      color: #ffffff;
-    }
-
-    button.active-tab {
-      background: #1e3a8a;
-      border-color: #60a5fa;
-    }
-
-    .class-code, .mono, input[type="text"] {
-      font-family: var(--font-mono);
-    }
-
-    .class-code {
-      background: var(--bg-input);
-      color: #7dd3fc;
-      padding: 2px 7px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-weight: 700;
-    }
-
-    .view {
-      display: none;
-      padding: 14px 16px;
-    }
-
-    .view.active {
-      display: block;
-    }
-
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 14px;
-      min-height: calc(100vh - 76px);
-    }
-
-    @media (max-width: 960px) {
-      .workspace-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    #blocklyDiv {
-      width: 100%;
-      height: 540px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .blocklyText {
-      font-family: var(--font-ui) !important;
-      font-weight: 500;
-    }
-
-    canvas#stageCanvas {
-      width: 100%;
-      max-width: 480px;
-      height: 320px;
-      align-self: center;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    .console-box {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: #cbd5e1;
-      height: 120px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .chat-list, .list-box {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      max-height: 240px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .chat-item, .sub-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-    }
-
-    .meta {
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .grow { flex: 1; min-width: 160px; }
-  </style>
+.projects-wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
+.projects-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.projects-top h3 { margin: 0; font-size: 18px; }
+.project-list { display: grid; gap: 12px; }
+.project-card {
+    background: #182538;
+    border: 1px solid #334661;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.profile-row { display: flex; align-items: flex-start; gap: 12px; }
+.profile-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.project-meta h4 { margin: 0 0 4px; font-size: 15px; }
+.project-meta p { margin: 6px 0; font-size: 13px; color: #dbe6f4; white-space: pre-wrap; }
+.project-meta small { color: #9fb1c8; font-size: 12px; }
+.project-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty-box {
+    background: #182538;
+    border: 1px dashed #455e80;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    color: #c2d0e2;
+    font-size: 13px;
+}
+.shared-detail-box {
+    background: #182538;
+    border: 1px solid #405777;
+    border-radius: 10px;
+    padding: 16px;
+}
+.comment-list { display: grid; gap: 8px; margin: 12px 0; }
+.comment-item { background: #0f1726; border: 1px solid #2b3d57; border-radius: 8px; padding: 10px 12px; }
+.comment-item p { margin: 4px 0 0; font-size: 13px; color: #e8f0fa; }
+.comment-form { display: flex; gap: 8px; margin-top: 10px; }
+.comment-form input {
+    flex: 1;
+    padding: 9px 11px;
+    border: 1px solid #485f80;
+    background: #0f1726;
+    color: #f8fafc;
+    font-size: 13px;
+}
+.sub-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #0f1726;
+    border: 1px solid #2b3d57;
+    font-size: 12px;
+}
+@media (max-width: 820px) {
+    .workspace-main { grid-template-columns: 1fr; }
+    .stage-sidebar { border-left: 0; border-top: 1px solid #334661; max-height: 220px; }
+}
+@media (max-width: 720px) {
+    .bottom { height: 180px; grid-template-columns: 1fr; }
+    .panel:first-child { border-right: 0; border-bottom: 1px solid #334661; }
+    .project-card { flex-direction: column; }
+}
+</style>
 </head>
 <body>
-  <header>
+
+<header>
     <div class="brand">
-      <span>Blockly Studio</span>
-      <span class="meta">Tài khoản: <strong id="headerUser">Chưa đăng nhập</strong></span>
-      <span class="meta">Lớp: <span id="headerClass" class="class-code">---</span></span>
+        <div class="logo">🧩</div>
+        <div>
+            <h2 id="appTitle">Blockly Workspace</h2>
+            <small>VISUAL PROGRAMMING STUDIO · THRASOS</small>
+        </div>
     </div>
 
-    <div class="nav-group">
-      <button id="tab-home" class="active-tab" onclick="switchView('home')">Trang chủ</button>
-      <button id="tab-workspace" onclick="switchView('workspace')">Workspace</button>
-      <button id="tab-classroom" onclick="switchView('classroom')">Lớp học</button>
-      <button id="tab-profile" onclick="switchView('profile')">Profile</button>
+    <div class="actions">
+        <select id="language">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="zh-hans">🇨🇳 简体中文</option>
+        </select>
+
+        <span class="auth-badge" id="userBadge">👤 Khách</span>
+        <button onclick="openAuthModal('login')" id="loginBtn">Đăng nhập</button>
+        <button onclick="openAuthModal('register')" id="registerBtn">Đăng ký</button>
+        <button onclick="logoutUser()" id="logoutBtn" style="display:none">Đăng xuất</button>
+
+        <button onclick="switchView('home')" id="homeTabBtn">Trang chủ</button>
+        <button onclick="switchView('projects')" id="projectsTabBtn">Projects & Chia sẻ</button>
+        <button onclick="switchView('class')" id="classTabBtn">Lớp học</button>
+        <button onclick="saveProject()" id="saveBtn">Lưu</button>
+        <button onclick="downloadXml()" id="xmlBtn">Tải XML</button>
+        <button onclick="clearWorkspace()" id="clearBtn">Xóa</button>
+        <button class="run" onclick="runCode()" id="runBtn">▶ CHẠY CODE</button>
+    </div>
+</header>
+
+<section id="homeView" class="page-view">
+    <div class="projects-wrap">
+        <div class="projects-top">
+            <h3>Trang chủ Project</h3>
+            <div class="project-actions">
+                <button onclick="createHomeProject()">+ Project mới</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="homeSearch" placeholder="Tìm tên, mô tả hoặc tác giả..." oninput="renderHomeView()" style="flex:1;min-width:180px;padding:8px 11px;border:1px solid #485f80;background:#182538;color:#f8fafc;">
+            <select id="homeFilter" onchange="renderHomeView()">
+                <option value="all">Tất cả</option>
+                <option value="shared">Đã chia sẻ</option>
+                <option value="mine">Project của tôi</option>
+            </select>
+        </div>
+        <div id="homeProjectList" class="project-list"></div>
+    </div>
+</section>
+
+<div id="workspaceView">
+    <div class="format-bar">
+        <button class="format-tab active" data-format="blocks">🧩 Blocks</button>
+        <button class="format-tab" data-format="javascript">JavaScript</button>
+        <button class="format-tab" data-format="python">Python</button>
+        <button class="format-tab" data-format="php">PHP</button>
+        <button class="format-tab" data-format="lua">Lua</button>
+        <button class="format-tab" data-format="dart">Dart</button>
+        <button class="format-tab" data-format="xml">XML</button>
+        <button class="format-tab" data-format="json">JSON</button>
     </div>
 
-    <div class="toolbar-group">
-      <label class="meta" for="rendererSelect">Theme:</label>
-      <select id="rendererSelect" onchange="changeRenderer(this.value)">
-        <option value="zelos">Zelos</option>
-        <option value="geras">Geras</option>
-        <option value="thrasos">Thrasos</option>
-      </select>
+    <div class="workspace-label">
+        <span id="workspaceLabel">WORKSPACE / KHU VỰC LẬP TRÌNH</span>
+        <span id="status">● ĐANG TẢI</span>
     </div>
-  </header>
 
-  <!-- TRANG CHỦ -->
-  <section id="view-home" class="view active">
-    <div class="cards-grid">
-      <div class="card">
-        <h3>Sân khấu lập trình trực quan</h3>
-        <p class="meta">Ghép khối chuẩn, vẽ hình với Turtle, giải mê cung với Maze và xuất kết quả ra Console.</p>
-        <div class="row">
-          <button class="primary" onclick="switchView('workspace')">Mở Workspace</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Lớp học &amp; nộp bài</h3>
-        <p class="meta">Tạo hoặc nhập mã lớp ngẫu nhiên, trò chuyện lịch sự trong lớp và gửi bài cho giáo viên.</p>
-        <div class="row">
-          <button onclick="switchView('classroom')">Vào Lớp học</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Hồ sơ cá nhân</h3>
-        <p class="meta">Lưu hồ sơ học sinh hoặc giáo viên ngay trên trình duyệt bằng <code>localStorage</code>.</p>
-        <div class="row">
-          <button onclick="switchView('profile')">Mở Profile</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- WORKSPACE -->
-  <section id="view-workspace" class="view">
-    <div class="workspace-grid">
-      <div class="panel">
-        <div class="row">
-          <button class="primary" onclick="runWorkspaceCode()">Run Code</button>
-          <button onclick="resetStage()">Reset Stage</button>
-          <button onclick="saveWorkspaceXml()">Lưu bài nháp</button>
-          <button onclick="clearWorkspaceBlocks()">Xóa khối</button>
-          <select id="stageModeSelect" onchange="resetStage()">
-            <option value="turtle">Sân khấu Turtle</option>
-            <option value="maze">Sân khấu Maze</option>
-          </select>
-        </div>
+    <div class="workspace-main">
         <div id="blocklyDiv"></div>
-      </div>
-
-      <div class="panel">
-        <div class="row" style="justify-content: space-between;">
-          <strong>Sân khấu (&lt;canvas&gt;)</strong>
-          <span class="meta" id="stageHint">Turtle: Rùa vẽ tại tâm | Maze: Đưa rùa tới ô đích</span>
-        </div>
-        <canvas id="stageCanvas" width="480" height="320"></canvas>
-
-        <strong>Console / Log</strong>
-        <div id="consoleOutput" class="console-box"></div>
-
-        <strong>Gửi bài cho giáo viên</strong>
-        <div class="row">
-          <input id="submissionNote" class="grow" type="text" placeholder="Ghi chú ngắn về bài làm..." />
-          <button class="success" onclick="submitWorkToTeacher()">Gửi bài cho giáo viên</button>
-        </div>
-      </div>
+        <aside class="stage-sidebar">
+            <div class="stage-top">
+                <strong style="font-size:12px;">Sân khấu</strong>
+                <div style="display:flex;gap:6px;">
+                    <select id="stageMode" onchange="resetStage()">
+                        <option value="turtle">Turtle</option>
+                        <option value="maze">Maze</option>
+                    </select>
+                    <button type="button" onclick="resetStage()" style="padding:5px 8px;font-size:11px;">Reset</button>
+                </div>
+            </div>
+            <canvas id="stageCanvas" width="280" height="210"></canvas>
+            <div class="stage-note" id="stageNote">Turtle: Vẽ bằng khối Turtle &amp; Colours.</div>
+        </aside>
     </div>
-  </section>
 
-  <!-- LỚP HỌC -->
-  <section id="view-classroom" class="view">
-    <div class="cards-grid">
-      <div class="card">
-        <h3>Quản lý mã lớp ngẫu nhiên</h3>
-        <div class="row">
-          <input id="newClassName" class="grow" type="text" placeholder="Tên lớp mới (VD: Tin học 6A)" />
-          <button class="primary" onclick="createClassroom()">Tạo mã lớp</button>
-        </div>
-        <div class="row">
-          <input id="joinClassCode" class="grow" type="text" maxlength="6" placeholder="Nhập mã lớp 6 ký tự" />
-          <button onclick="joinClassroomByInput()">Tham gia</button>
-        </div>
-        <div class="meta">Lớp hiện tại: <span id="activeClassInfo">Chưa chọn lớp nào</span></div>
-      </div>
+    <div class="bottom">
+        <section class="panel">
+            <div class="panel-title" id="outputTitle">▶ OUTPUT / KẾT QUẢ</div>
+            <div id="output">Đang khởi tạo...</div>
+        </section>
 
-      <div class="card">
-        <h3>Chat lớp học</h3>
-        <div id="chatMessages" class="chat-list"></div>
-        <div class="row">
-          <input id="chatInput" class="grow" type="text" placeholder="Trao đổi lịch sự về bài học..." onkeydown="if(event.key==='Enter') sendChatMessage()" />
-          <button class="primary" onclick="sendChatMessage()">Gửi</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Bài nộp của lớp</h3>
-        <div id="submissionsList" class="list-box"></div>
-      </div>
+        <section class="panel">
+            <div class="panel-title" id="codeTitle">〈/〉 CODE OUTPUT</div>
+            <div id="code">// Mã nguồn sẽ xuất hiện ở đây</div>
+        </section>
     </div>
-  </section>
+</div>
 
-  <!-- PROFILE -->
-  <section id="view-profile" class="view">
-    <div class="cards-grid">
-      <div class="card">
-        <h3>Tài khoản cục bộ</h3>
-        <div class="row">
-          <input id="profileNameInput" class="grow" type="text" placeholder="Tên hiển thị lịch sự" />
-          <select id="profileRoleInput">
-            <option value="student">Học sinh</option>
-            <option value="teacher">Giáo viên</option>
-          </select>
-          <button class="primary" onclick="saveProfile()">Lưu tài khoản</button>
+<section id="projectsView" class="page-view">
+    <div class="projects-wrap">
+        <div id="viewedProfileBox" class="shared-detail-box" style="display:none;"></div>
+        <div id="profileBox" class="project-card"></div>
+
+        <input type="file" id="avatarFileInput" accept="image/*" style="display:none" onchange="handleAvatarFileChange(event)">
+
+        <div class="projects-top">
+            <h3 id="projectsHeading">Project của bạn</h3>
+            <div style="display:flex;gap:8px;">
+                <button onclick="startNewProject()">+ Project mới</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
         </div>
-        <p class="meta">Dữ liệu lưu cục bộ trên trình duyệt, khuyến khích dùng tên gọi và nội dung trao đổi lịch sự.</p>
-      </div>
+        <div id="projectListContainer" class="project-list"></div>
 
-      <div class="card">
-        <h3>Bài làm đã lưu trên máy</h3>
-        <div id="savedDraftsList" class="list-box"></div>
-      </div>
+        <div class="projects-top">
+            <h3>Dự án đã chia sẻ</h3>
+        </div>
+        <div id="sharedListContainer" class="project-list"></div>
+
+        <div id="sharedDetailContainer"></div>
     </div>
-  </section>
+</section>
 
-  <!-- TOOLBOX ĐẦY ĐỦ -->
-  <xml id="toolbox" style="display: none;">
-    <category name="Logic" colour="#5b80a5">
-      <block type="controls_if"></block>
-      <block type="logic_compare"></block>
-      <block type="logic_operation"></block>
-      <block type="logic_negate"></block>
-      <block type="logic_boolean"></block>
-      <block type="logic_null"></block>
-      <block type="logic_ternary"></block>
-    </category>
+<section id="classView" class="page-view">
+    <div class="projects-wrap">
+        <div class="projects-top">
+            <h3>Lớp học</h3>
+            <div class="project-actions">
+                <button onclick="createClassroom()">+ Tạo lớp</button>
+                <button onclick="joinClassroomByCode()">Nhập mã tham gia</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div id="receivedProjectsBox" class="shared-detail-box"></div>
+        <div id="classroomList" class="project-list"></div>
+    </div>
+</section>
 
-    <category name="Loops" colour="#5ba55b">
-      <block type="controls_repeat_ext">
-        <value name="TIMES">
-          <shadow type="math_number"><field name="NUM">10</field></shadow>
-        </value>
-      </block>
-      <block type="controls_whileUntil"></block>
-      <block type="controls_for">
-        <field name="VAR">i</field>
-        <value name="FROM"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-        <value name="TO"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
-        <value name="BY"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-      </block>
-      <block type="controls_forEach">
-        <field name="VAR">j</field>
-      </block>
-      <block type="controls_flow_statements">
-        <field name="FLOW">BREAK</field>
-      </block>
-      <block type="controls_flow_statements">
-        <field name="FLOW">CONTINUE</field>
-      </block>
-    </category>
+<div class="auth-modal-backdrop" id="authBackdrop" onclick="closeAuthOnBackdrop(event)">
+    <div class="auth-modal">
+        <h3 id="authTitle">Đăng nhập</h3>
+        <form onsubmit="submitAuth(event)">
+            <div class="auth-field">
+                <label for="authUsername" id="usernameLabel">Tên tài khoản</label>
+                <input type="text" id="authUsername" required autocomplete="username">
+            </div>
+            <div class="auth-field">
+                <label for="authPassword" id="passwordLabel">Mật khẩu</label>
+                <input type="password" id="authPassword" required autocomplete="current-password">
+            </div>
+            <div class="auth-message" id="authMessage"></div>
+            <div class="auth-modal-actions">
+                <button type="button" onclick="closeAuthModal()" id="cancelAuthBtn">Hủy</button>
+                <button type="submit" class="run" id="submitAuthBtn">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
 
-    <category name="Math" colour="#5b67a5">
-      <block type="math_number"><field name="NUM">123</field></block>
-      <block type="math_arithmetic">
-        <value name="A"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-        <value name="B"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-      </block>
-      <block type="math_single">
-        <value name="NUM"><shadow type="math_number"><field name="NUM">9</field></shadow></value>
-      </block>
-      <block type="math_trig">
-        <value name="NUM"><shadow type="math_number"><field name="NUM">45</field></shadow></value>
-      </block>
-      <block type="math_constant"></block>
-      <block type="math_number_property">
-        <value name="NUMBER_TO_CHECK"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
-      </block>
-      <block type="math_round">
-        <value name="NUM"><shadow type="math_number"><field name="NUM">3.1</field></shadow></value>
-      </block>
-      <block type="math_on_list"></block>
-      <block type="math_modulo">
-        <value name="DIVIDEND"><shadow type="math_number"><field name="NUM">64</field></shadow></value>
-        <value name="DIVISOR"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
-      </block>
-      <block type="math_constrain">
-        <value name="VALUE"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
-        <value name="LOW"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-        <value name="HIGH"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
-      </block>
-      <block type="math_random_int">
-        <value name="FROM"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-        <value name="TO"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
-      </block>
-      <block type="math_random_float"></block>
-      <block type="math_atan2">
-        <value name="X"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-        <value name="Y"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
-      </block>
-    </category>
+<script>
+const I18N = {
+vi: {
+    app:"Blockly Workspace", guest:"Khách", login:"Đăng nhập", register:"Đăng ký", logout:"Đăng xuất",
+    username:"Tên tài khoản", password:"Mật khẩu", cancel:"Hủy", confirmBtn:"Xác nhận",
+    userExists:"Tài khoản này đã tồn tại.", registerOk:"✓ Đăng ký thành công!",
+    loginOk:"✓ Đăng nhập thành công!", loginFail:"Sai tên tài khoản hoặc mật khẩu.",
+    logoutOk:"✓ Đã đăng xuất.", home:"Trang chủ", projects:"Projects & Chia sẻ", classroom:"Lớp học",
+    projectsHeading:"Project của bạn", save:"Lưu", downloadXml:"Tải XML", clear:"Xóa", run:"▶ CHẠY CODE",
+    workspace:"WORKSPACE / KHU VỰC LẬP TRÌNH", outputTitle:"▶ OUTPUT / KẾT QUẢ",
+    codeTitle:"〈/〉 CODE OUTPUT", ready:"Sẵn sàng chạy chương trình...",
+    empty:"Chưa có khối lệnh để chạy!", noPrint:"✓ Chương trình đã chạy xong.",
+    done:"✓ Chương trình đã chạy xong.", xmlSaved:"✓ Đã tải file XML về máy.",
+    cleared:"Workspace đã được xóa.", confirm:"Bạn có chắc muốn xóa toàn bộ khối lệnh?",
+    running:"● ĐANG CHẠY", success:"● THÀNH CÔNG", error:"● LỖI",
+    logic:"Logic", loops:"Vòng lặp", math:"Toán học", text:"Văn bản",
+    variables:"Biến", lists:"Danh sách", functions:"Hàm", colours:"Colours",
+    turtle:"Turtle", maze:"Maze", random:"random colour", blocklyMsg:"vi"
+},
+en: {
+    app:"Blockly Workspace", guest:"Guest", login:"Log in", register:"Sign up", logout:"Log out",
+    username:"Username", password:"Password", cancel:"Cancel", confirmBtn:"Confirm",
+    userExists:"This account already exists.", registerOk:"✓ Registered successfully!",
+    loginOk:"✓ Logged in successfully!", loginFail:"Invalid username or password.",
+    logoutOk:"✓ Logged out.", home:"Trang chủ", projects:"Projects & Share", classroom:"Lớp học",
+    projectsHeading:"Your Projects", save:"Save", downloadXml:"Download XML", clear:"Clear", run:"▶ RUN CODE",
+    workspace:"WORKSPACE / PROGRAMMING AREA", outputTitle:"▶ OUTPUT / RESULTS",
+    codeTitle:"〈/〉 CODE OUTPUT", ready:"Ready to run your program...",
+    empty:"There are no blocks to run!", noPrint:"✓ Program finished.",
+    done:"✓ Program finished.", xmlSaved:"✓ Downloaded XML file.",
+    cleared:"Workspace cleared.", confirm:"Are you sure you want to clear all blocks?",
+    running:"● RUNNING", success:"● SUCCESS", error:"● ERROR",
+    logic:"Logic", loops:"Loops", math:"Math", text:"Text",
+    variables:"Variables", lists:"Lists", functions:"Functions", colours:"Colours",
+    turtle:"Turtle", maze:"Maze", random:"random colour", blocklyMsg:"en"
+},
+es: {
+    app:"Espacio de Blockly", guest:"Invitado", login:"Iniciar sesión", register:"Registrarse", logout:"Cerrar sesión",
+    username:"Usuario", password:"Contraseña", cancel:"Cancelar", confirmBtn:"Confirmar",
+    userExists:"Esta cuenta ya existe.", registerOk:"✓ ¡Registro correcto!",
+    loginOk:"✓ ¡Sesión iniciada!", loginFail:"Usuario o contraseña incorrectos.",
+    logoutOk:"✓ Sesión cerrada.", home:"Trang chủ", projects:"Proyectos y compartir", classroom:"Lớp học",
+    projectsHeading:"Tus proyectos", save:"Guardar", downloadXml:"Descargar XML", clear:"Borrar", run:"▶ EJECUTAR",
+    workspace:"ESPACIO DE TRABAJO / PROGRAMACIÓN", outputTitle:"▶ SALIDA / RESULTADOS",
+    codeTitle:"〈/〉 CÓDIGO", ready:"Listo para ejecutar el programa...",
+    empty:"¡No hay bloques para ejecutar!", noPrint:"✓ Programa terminado.",
+    done:"✓ Programa terminado.", xmlSaved:"✓ Archivo XML descargado.",
+    cleared:"Espacio de trabajo borrado.", confirm:"¿Seguro que quieres borrar todos los bloques?",
+    running:"● EJECUTANDO", success:"● CORRECTO", error:"● ERROR",
+    logic:"Lógica", loops:"Bucles", math:"Matemáticas", text:"Texto",
+    variables:"Variables", lists:"Listas", functions:"Funciones", colours:"Colours",
+    turtle:"Turtle", maze:"Maze", random:"random colour", blocklyMsg:"es"
+},
+"zh-hans": {
+    app:"Blockly 编程工作区", guest:"访客", login:"登录", register:"注册", logout:"退出",
+    username:"用户名", password:"密码", cancel:"取消", confirmBtn:"确认",
+    userExists:"该账号已存在。", registerOk:"✓ 注册成功！",
+    loginOk:"✓ 登录成功！", loginFail:"用户名或密码错误。",
+    logoutOk:"✓ 已退出登录。", home:"Trang chủ", projects:"项目与分享", classroom:"Lớp học",
+    projectsHeading:"你的项目", save:"保存", downloadXml:"下载 XML", clear:"清除", run:"▶ 运行代码",
+    workspace:"工作区 / 编程区域", outputTitle:"▶ 输出 / 运行结果",
+    codeTitle:"〈/〉 代码输出", ready:"准备运行程序...",
+    empty:"没有可运行的代码块！", noPrint:"✓ 程序运行完成。",
+    done:"✓ 程序运行完成。", xmlSaved:"✓ 已下载 XML 文件。",
+    cleared:"工作区已清空。", confirm:"确定要清除所有代码块吗？",
+    running:"● 正在运行", success:"● 成功", error:"● 错误",
+    logic:"逻辑", loops:"循环", math:"数学", text:"文本",
+    variables:"变量", lists:"列表", functions:"函数", colours:"Colours",
+    turtle:"Turtle", maze:"Maze", random:"random colour", blocklyMsg:"zh-hans"
+}
+};
 
-    <category name="Text" colour="#5ba58c">
-      <block type="text"></block>
-      <block type="text_join"></block>
-      <block type="text_append">
-        <field name="VAR">item</field>
-        <value name="TEXT"><shadow type="text"></shadow></value>
-      </block>
-      <block type="text_length">
-        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_isEmpty">
-        <value name="VALUE"><shadow type="text"></shadow></value>
-      </block>
-      <block type="text_indexOf">
-        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-        <value name="FIND"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_charAt">
-        <value name="VALUE"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_getSubstring">
-        <value name="STRING"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_changeCase">
-        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_trim">
-        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_print">
-        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_prompt_ext">
-        <value name="TEXT"><shadow type="text"><field name="TEXT">abc</field></shadow></value>
-      </block>
-      <block type="text_count">
-        <value name="SUB"><shadow type="text"></shadow></value>
-        <value name="TEXT"><shadow type="text"></shadow></value>
-      </block>
-      <block type="text_replace">
-        <value name="FROM"><shadow type="text"></shadow></value>
-        <value name="TO"><shadow type="text"></shadow></value>
-        <value name="TEXT"><shadow type="text"></shadow></value>
-      </block>
-      <block type="text_reverse">
-        <value name="TEXT"><shadow type="text"></shadow></value>
-      </block>
-    </category>
+const CDN_LIST = [
+    "https://unpkg.com/blockly@11.2.2/",
+    "https://cdn.jsdelivr.net/npm/blockly@11.2.2/"
+];
+let activeCdnBase = CDN_LIST[0];
 
-    <category name="Lists" colour="#745ba5">
-      <block type="lists_create_empty"></block>
-      <block type="lists_create_with"></block>
-      <block type="lists_repeat">
-        <value name="NUM"><shadow type="math_number"><field name="NUM">5</field></shadow></value>
-      </block>
-      <block type="lists_length"></block>
-      <block type="lists_isEmpty"></block>
-      <block type="lists_indexOf"></block>
-      <block type="lists_getIndex"></block>
-      <block type="lists_setIndex"></block>
-      <block type="lists_getSublist"></block>
-      <block type="lists_split">
-        <value name="DELIM"><shadow type="text"><field name="TEXT">,</field></shadow></value>
-      </block>
-      <block type="lists_sort"></block>
-      <block type="lists_reverse"></block>
-    </category>
+const AUTH_KEY = "blocklyCurrentUser";
+const USERS_KEY = "blocklyUsers";
+const PROJECTS_MAP_KEY = "blocklyProjectsByUser";
+const PROFILE_MAP_KEY = "blocklyProfilesByUser";
+const SHARED_LIST_KEY = "blocklySharedProjects";
+const FOLLOWS_MAP_KEY = "blocklyFollowsByUser";
+const CLASSES_KEY = "blocklyClassrooms";
+const INBOX_KEY = "blocklyClassInbox";
 
-    <category name="Variables" colour="#a55b80" custom="VARIABLE"></category>
-    <category name="Functions" colour="#995ba5" custom="PROCEDURE"></category>
+let currentLang = "vi";
+let workspace = null;
+let generators = {};
+let selectedFormat = "blocks";
+let authMode = "login";
+let activeProjectId = null;
+let inspectedSharedId = null;
+let inspectedProfileUser = null;
+let currentViewName = "workspace";
+let lockedCategoryName = null;
+const loadedMsgLangs = new Set();
 
-    <sep></sep>
+function t(key) {
+    return I18N[currentLang]?.[key] ?? I18N.vi[key] ?? key;
+}
 
-    <category name="Turtle" colour="#2dd4bf">
-      <block type="turtle_move">
-        <value name="STEPS"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
-      </block>
-      <block type="turtle_turn">
-        <value name="ANGLE"><shadow type="math_number"><field name="NUM">90</field></shadow></value>
-      </block>
-      <block type="turtle_pen">
-        <field name="STATE">DOWN</field>
-      </block>
-      <block type="turtle_width">
-        <value name="WIDTH"><shadow type="math_number"><field name="NUM">2</field></shadow></value>
-      </block>
-      <block type="turtle_set_colour">
-        <value name="COLOUR"><shadow type="colour_picker"><field name="COLOUR">#ff0000</field></shadow></value>
-      </block>
-      <block type="turtle_visibility">
-        <field name="VIS">HIDE</field>
-      </block>
-      <block type="turtle_print">
-        <value name="TEXT"><shadow type="text"><field name="TEXT">Hello</field></shadow></value>
-      </block>
-      <block type="turtle_font"></block>
-    </category>
+function getCurrentUser() { return localStorage.getItem(AUTH_KEY) || ""; }
+function getProjectsMap() { return JSON.parse(localStorage.getItem(PROJECTS_MAP_KEY) || "{}"); }
+function setProjectsMap(map) { localStorage.setItem(PROJECTS_MAP_KEY, JSON.stringify(map)); }
+function getProfileMap() { return JSON.parse(localStorage.getItem(PROFILE_MAP_KEY) || "{}"); }
+function setProfileMap(map) { localStorage.setItem(PROFILE_MAP_KEY, JSON.stringify(map)); }
+function getSharedList() { return JSON.parse(localStorage.getItem(SHARED_LIST_KEY) || "[]"); }
+function setSharedList(list) { localStorage.setItem(SHARED_LIST_KEY, JSON.stringify(list)); }
+function getFollowsMap() { return JSON.parse(localStorage.getItem(FOLLOWS_MAP_KEY) || "{}"); }
+function setFollowsMap(map) { localStorage.setItem(FOLLOWS_MAP_KEY, JSON.stringify(map)); }
+function getClassrooms() { return JSON.parse(localStorage.getItem(CLASSES_KEY) || "[]"); }
+function setClassrooms(list) { localStorage.setItem(CLASSES_KEY, JSON.stringify(list)); }
+function getClassInbox() { return JSON.parse(localStorage.getItem(INBOX_KEY) || "{}"); }
+function setClassInbox(map) { localStorage.setItem(INBOX_KEY, JSON.stringify(map)); }
 
-    <category name="Colours" colour="#a5745b">
-      <block type="colour_picker"><field name="COLOUR">#ff0000</field></block>
-      <block type="colour_random"></block>
-      <block type="colour_rgb">
-        <value name="RED"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
-        <value name="GREEN"><shadow type="math_number"><field name="NUM">50</field></shadow></value>
-        <value name="BLUE"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
-      </block>
-      <block type="colour_blend">
-        <value name="COLOUR1"><shadow type="colour_picker"><field name="COLOUR">#ff0000</field></shadow></value>
-        <value name="COLOUR2"><shadow type="colour_picker"><field name="COLOUR">#0000ff</field></shadow></value>
-        <value name="RATIO"><shadow type="math_number"><field name="NUM">0.5</field></shadow></value>
-      </block>
-    </category>
+function getProfile(username = getCurrentUser() || "guest") {
+    const u = username || "guest";
+    const p = getProfileMap()[u] || {};
+    return {
+        displayName: p.displayName || (u === "guest" ? "Khách" : u),
+        bio: p.bio || "",
+        avatar: p.avatar || ""
+    };
+}
 
-    <category name="Maze" colour="#8b5cf6">
-      <block type="maze_move_forward"></block>
-      <block type="maze_turn">
-        <field name="DIR">LEFT</field>
-      </block>
-      <block type="maze_repeat_until_goal"></block>
-      <block type="maze_if_path"></block>
-      <block type="maze_if_else_path"></block>
-    </category>
-  </xml>
+function getCurrentProfile() {
+    return getProfile(getCurrentUser() || "guest");
+}
 
-  <script>
-    const STORAGE_KEYS = {
-      profile: "bs_profile_v1",
-      classes: "bs_classes_v1",
-      activeClass: "bs_active_class_v1",
-      chats: "bs_chats_v1",
-      submissions: "bs_submissions_v1",
-      drafts: "bs_drafts_v1",
-      renderer: "bs_renderer_v1"
+function getFollowingList(username) {
+    if (!username || username === "guest") return [];
+    return getFollowsMap()[username] || [];
+}
+
+function getFollowerCount(targetUsername) {
+    if (!targetUsername || targetUsername === "guest") return 0;
+    const map = getFollowsMap();
+    return Object.values(map).filter(list => Array.isArray(list) && list.includes(targetUsername)).length;
+}
+
+function escapeHtml(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderAvatar(avatarSrc, size = 36) {
+    if (avatarSrc && (avatarSrc.startsWith("data:image/") || avatarSrc.startsWith("http"))) {
+        return `<img src="${escapeHtml(avatarSrc)}" alt="Avatar" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:1px solid #4d678c;flex:none;">`;
+    }
+    return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:#22334b;display:inline-grid;place-items:center;font-size:${Math.round(size * 0.5)}px;flex:none;">👤</span>`;
+}
+
+function triggerAvatarUpload() {
+    const input = document.getElementById("avatarFileInput");
+    if (input) {
+        input.value = "";
+        input.click();
+    }
+}
+
+function handleAvatarFileChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 500 * 1024) {
+        alert("Ảnh quá lớn, vui lòng chọn ảnh dưới 500KB.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        const result = String(reader.result || "");
+        if (!result.startsWith("data:image/")) return;
+        const user = getCurrentUser() || "guest";
+        const current = getCurrentProfile();
+        const map = getProfileMap();
+        map[user] = { ...current, avatar: result };
+        setProfileMap(map);
+        renderAuthUI();
+        renderProfileBox();
+        renderViewedProfileBox();
+        renderSharedList();
+        renderSharedDetail();
+    };
+    reader.readAsDataURL(file);
+}
+
+function removeAvatar() {
+    const user = getCurrentUser() || "guest";
+    const current = getCurrentProfile();
+    const map = getProfileMap();
+    map[user] = { ...current, avatar: "" };
+    setProfileMap(map);
+    renderAuthUI();
+    renderProfileBox();
+    renderViewedProfileBox();
+    renderSharedList();
+    renderSharedDetail();
+}
+
+function toggleFollowUser(targetUsername) {
+    const me = getCurrentUser();
+    if (!me) {
+        alert("Chỉ những người đã tạo tài khoản và đăng nhập mới có thể follow.");
+        openAuthModal("login");
+        return;
+    }
+    if (!targetUsername || targetUsername === "guest" || targetUsername === me) return;
+
+    const map = getFollowsMap();
+    const mine = new Set(map[me] || []);
+    if (mine.has(targetUsername)) mine.delete(targetUsername);
+    else mine.add(targetUsername);
+    map[me] = Array.from(mine);
+    setFollowsMap(map);
+
+    renderProfileBox();
+    renderViewedProfileBox();
+    renderSharedList();
+    renderSharedDetail();
+}
+
+function openUserProfile(targetUsername) {
+    if (!targetUsername || targetUsername === "guest") return;
+    inspectedProfileUser = targetUsername;
+    switchView("projects");
+    renderViewedProfileBox();
+}
+
+function renderViewedProfileBox() {
+    const box = document.getElementById("viewedProfileBox");
+    if (!box) return;
+    if (!inspectedProfileUser) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+    }
+    const profile = getProfile(inspectedProfileUser);
+    const followers = getFollowerCount(inspectedProfileUser);
+    const following = getFollowingList(inspectedProfileUser).length;
+    const me = getCurrentUser();
+    const isFollowing = me ? getFollowingList(me).includes(inspectedProfileUser) : false;
+
+    const followBtnHtml = me && me !== inspectedProfileUser
+        ? `<button class="${isFollowing ? "" : "run"}" onclick="toggleFollowUser('${escapeHtml(inspectedProfileUser)}')">${isFollowing ? "Đang follow" : "Follow"}</button>`
+        : "";
+
+    box.style.display = "block";
+    box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+            <div class="profile-row">
+                ${renderAvatar(profile.avatar, 48)}
+                <div class="project-meta">
+                    <h4>${escapeHtml(profile.displayName)} <small>(@${escapeHtml(inspectedProfileUser)})</small></h4>
+                    <p>${escapeHtml(profile.bio || "Chưa có mô tả profile.")}</p>
+                    <small>Followers: <b>${followers}</b> · Following: <b>${following}</b></small>
+                </div>
+            </div>
+            <div class="project-actions">
+                ${followBtnHtml}
+                <button onclick="inspectedProfileUser=null;renderViewedProfileBox();">Đóng</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderAuthorTrigger(displayName, username) {
+    const safeName = escapeHtml(displayName || username || "Người dùng");
+    if (username && username !== "guest") {
+        const avatar = getProfile(username).avatar || "";
+        return `<button type="button" class="link-author" onclick="openUserProfile('${escapeHtml(username)}')">${renderAvatar(avatar, 18)}<span>${safeName}</span></button>`;
+    }
+    return `<span>${safeName}</span>`;
+}
+
+function editProfile() {
+    const user = getCurrentUser() || "guest";
+    const current = getCurrentProfile();
+    const nextName = prompt("Tên hiển thị:", current.displayName);
+    if (nextName === null) return;
+    const nextBio = prompt("Giới thiệu ngắn:", current.bio);
+    if (nextBio === null) return;
+
+    const map = getProfileMap();
+    map[user] = {
+        ...current,
+        displayName: nextName.trim() || (user === "guest" ? "Khách" : user),
+        bio: nextBio.trim()
+    };
+    setProfileMap(map);
+    renderAuthUI();
+    renderProfileBox();
+    renderViewedProfileBox();
+}
+
+function renderProfileBox() {
+    const box = document.getElementById("profileBox");
+    if (!box) return;
+    const profile = getCurrentProfile();
+    const acc = getCurrentUser();
+    const statsHtml = acc
+        ? ` · Followers: <b>${getFollowerCount(acc)}</b> · Following: <b>${getFollowingList(acc).length}</b>`
+        : "";
+
+    box.innerHTML = `
+        <div class="profile-row">
+            ${renderAvatar(profile.avatar, 48)}
+            <div class="project-meta">
+                <h4>${escapeHtml(profile.displayName)}</h4>
+                <p>${escapeHtml(profile.bio || "Chưa có mô tả profile.")}</p>
+                <small>${acc ? "Tài khoản: " + escapeHtml(acc) : "Đang ở chế độ Khách (chưa tạo tài khoản)"}${statsHtml}</small>
+            </div>
+        </div>
+        <div class="project-actions">
+            <button onclick="triggerAvatarUpload()">Đổi ảnh đại diện</button>
+            ${profile.avatar ? `<button class="danger" onclick="removeAvatar()">Xóa ảnh</button>` : ""}
+            <button onclick="editProfile()">Sửa Profile</button>
+        </div>
+    `;
+}
+
+function findSourceWorkspaceByShareItem(item) {
+    const owner = item.authorUsername || "guest";
+    const found = (getProjectsMap()[owner] || []).find(p => p.id === item.sourceProjectId);
+    return found?.workspace || null;
+}
+
+function publishProjectToShare(id) {
+    const user = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    const proj = (map[user] || []).find(item => item.id === id);
+    if (!proj) return;
+
+    const desc = prompt("Mô tả dự án (description):", proj.description || "");
+    if (desc === null) return;
+
+    proj.description = desc.trim();
+    setProjectsMap(map);
+
+    const shared = getSharedList();
+    const existingIndex = shared.findIndex(s => s.sourceProjectId === proj.id && (s.authorUsername || "guest") === user);
+    const metaItem = {
+        id: existingIndex >= 0 ? shared[existingIndex].id : ("share_" + Date.now()),
+        sourceProjectId: proj.id,
+        name: proj.name || "Project",
+        description: proj.description || "Không có mô tả.",
+        author: getCurrentProfile().displayName,
+        authorUsername: user,
+        savedAt: new Date().toISOString(),
+        comments: existingIndex >= 0 ? (shared[existingIndex].comments || []) : []
     };
 
-    const jsGen = Blockly.JavaScript;
+    if (existingIndex >= 0) shared[existingIndex] = metaItem;
+    else shared.unshift(metaItem);
 
-    // In ra Console của trình duyệt và khung log trên màn hình
-    function logConsole(msg) {
-      console.log(msg);
-      const box = document.getElementById("consoleOutput");
-      if (box) {
-        box.textContent += String(msg) + "\n";
-        box.scrollTop = box.scrollHeight;
-      }
+    setSharedList(shared);
+    inspectedSharedId = metaItem.id;
+    renderProjectsList();
+    renderSharedList();
+    renderSharedDetail();
+    renderHomeView();
+}
+
+function inspectSharedProject(shareId) {
+    const item = getSharedList().find(s => s.id === shareId);
+    if (!item || !workspace) return;
+
+    const wsData = findSourceWorkspaceByShareItem(item);
+    inspectedSharedId = shareId;
+
+    if (wsData) {
+        workspace.clear();
+        activeProjectId = null;
+        Blockly.serialization.workspaces.load(wsData, workspace);
+        updateCode();
+        switchView("workspace");
+        document.getElementById("output").textContent =
+            `✓ Đang xem dự án chia sẻ "${item.name}" của ${item.author}.`;
+    } else {
+        renderSharedDetail();
+        alert("Không tìm thấy dữ liệu khối lệnh gốc của dự án này.");
+    }
+}
+
+function remixSharedProject(shareId) {
+    const item = getSharedList().find(s => s.id === shareId);
+    if (!item || !workspace) return;
+
+    const wsData = findSourceWorkspaceByShareItem(item);
+    if (!wsData) {
+        alert("Không thể remix vì thiếu dữ liệu khối lệnh gốc.");
+        return;
     }
 
-    jsGen.forBlock["text_print"] = function (block) {
-      const msg = jsGen.valueToCode(block, "TEXT", jsGen.ORDER_NONE) || "''";
-      return `logConsole(${msg});\n`;
+    const user = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    const list = map[user] || [];
+    const remixName = `${item.name} (Remix)`;
+    const newId = "proj_" + Date.now();
+
+    const copyRecord = {
+        id: newId,
+        name: remixName,
+        description: item.description || "",
+        savedAt: new Date().toISOString(),
+        language: currentLang,
+        workspace: JSON.parse(JSON.stringify(wsData))
     };
 
-    // Khối Turtle (chỉ dành cho sân khấu Turtle)
-    Blockly.defineBlocksWithJsonArray([
-      {
-        type: "turtle_move",
-        message0: "move %1 by %2",
-        args0: [
-          { type: "field_dropdown", name: "DIR", options: [["forward", "FORWARD"], ["backward", "BACKWARD"]] },
-          { type: "input_value", name: "STEPS", check: "Number" }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_turn",
-        message0: "turn %1 by %2",
-        args0: [
-          { type: "field_dropdown", name: "DIR", options: [["right ↻", "RIGHT"], ["left ↺", "LEFT"]] },
-          { type: "input_value", name: "ANGLE", check: "Number" }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_pen",
-        message0: "pen %1",
-        args0: [
-          { type: "field_dropdown", name: "STATE", options: [["down", "DOWN"], ["up", "UP"]] }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_width",
-        message0: "set width to %1",
-        args0: [{ type: "input_value", name: "WIDTH", check: "Number" }],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_set_colour",
-        message0: "set colour to %1",
-        args0: [{ type: "input_value", name: "COLOUR", check: "Colour" }],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_visibility",
-        message0: "%1 turtle",
-        args0: [
-          { type: "field_dropdown", name: "VIS", options: [["hide", "HIDE"], ["show", "SHOW"]] }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_print",
-        message0: "print %1",
-        args0: [{ type: "input_value", name: "TEXT" }],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      },
-      {
-        type: "turtle_font",
-        message0: "font %1 font size %2 %3",
-        args0: [
-          { type: "field_dropdown", name: "FONT", options: [["Arial", "Arial"], ["JetBrains Mono", "JetBrains Mono"], ["Georgia", "Georgia"]] },
-          { type: "field_number", name: "SIZE", value: 18, min: 8, max: 72 },
-          { type: "field_dropdown", name: "STYLE", options: [["normal", "normal"], ["bold", "bold"], ["italic", "italic"]] }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 168
-      }
-    ]);
+    map[user] = [copyRecord, ...list];
+    setProjectsMap(map);
 
-    jsGen.forBlock["turtle_move"] = function (block) {
-      const dir = block.getFieldValue("DIR");
-      const steps = jsGen.valueToCode(block, "STEPS", jsGen.ORDER_NONE) || "0";
-      return `__turtleMove("${dir}", ${steps});\n`;
-    };
+    activeProjectId = newId;
+    workspace.clear();
+    Blockly.serialization.workspaces.load(copyRecord.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đã tạo bản sao "${remixName}" vào danh sách project của bạn.`;
+}
 
-    jsGen.forBlock["turtle_turn"] = function (block) {
-      const dir = block.getFieldValue("DIR");
-      const angle = jsGen.valueToCode(block, "ANGLE", jsGen.ORDER_NONE) || "0";
-      return `__turtleTurn("${dir}", ${angle});\n`;
-    };
-
-    jsGen.forBlock["turtle_pen"] = function (block) {
-      return `__turtlePen("${block.getFieldValue("STATE")}");\n`;
-    };
-
-    jsGen.forBlock["turtle_width"] = function (block) {
-      const w = jsGen.valueToCode(block, "WIDTH", jsGen.ORDER_NONE) || "1";
-      return `__turtleWidth(${w});\n`;
-    };
-
-    jsGen.forBlock["turtle_set_colour"] = function (block) {
-      const col = jsGen.valueToCode(block, "COLOUR", jsGen.ORDER_NONE) || "'#ffffff'";
-      return `__turtleSetColour(${col});\n`;
-    };
-
-    jsGen.forBlock["turtle_visibility"] = function (block) {
-      return `__turtleVisibility("${block.getFieldValue("VIS")}");\n`;
-    };
-
-    jsGen.forBlock["turtle_print"] = function (block) {
-      const txt = jsGen.valueToCode(block, "TEXT", jsGen.ORDER_NONE) || "''";
-      return `__turtlePrint(${txt});\n`;
-    };
-
-    jsGen.forBlock["turtle_font"] = function (block) {
-      return `__turtleFont("${block.getFieldValue("FONT")}", ${block.getFieldValue("SIZE")}, "${block.getFieldValue("STYLE")}");\n`;
-    };
-
-    // Khối Maze (không có màu)
-    Blockly.defineBlocksWithJsonArray([
-      {
-        type: "maze_move_forward",
-        message0: "move forward",
-        previousStatement: null,
-        nextStatement: null,
-        colour: 258
-      },
-      {
-        type: "maze_turn",
-        message0: "turn %1",
-        args0: [
-          { type: "field_dropdown", name: "DIR", options: [["left ↺", "LEFT"], ["right ↻", "RIGHT"]] }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 258
-      },
-      {
-        type: "maze_repeat_until_goal",
-        message0: "repeat until goal %1 do %2",
-        args0: [
-          { type: "field_label", name: "GOAL", text: "📍" },
-          { type: "input_statement", name: "DO" }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 120
-      },
-      {
-        type: "maze_if_path",
-        message0: "if path %1 do %2",
-        args0: [
-          { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
-          { type: "input_statement", name: "DO" }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 210
-      },
-      {
-        type: "maze_if_else_path",
-        message0: "if path %1 do %2 else %3",
-        args0: [
-          { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
-          { type: "input_statement", name: "DO" },
-          { type: "input_statement", name: "ELSE" }
-        ],
-        previousStatement: null,
-        nextStatement: null,
-        colour: 210
-      }
-    ]);
-
-    jsGen.forBlock["maze_move_forward"] = function () {
-      return `__mazeMoveForward();\n`;
-    };
-
-    jsGen.forBlock["maze_turn"] = function (block) {
-      return `__mazeTurn("${block.getFieldValue("DIR")}");\n`;
-    };
-
-    jsGen.forBlock["maze_repeat_until_goal"] = function (block) {
-      const branch = jsGen.statementToCode(block, "DO");
-      return `let __guard = 0;\nwhile (!__mazeAtGoal()) {\n  if (++__guard > 300) { logConsole("Dừng vòng lặp Maze an toàn."); break; }\n${branch}}\n`;
-    };
-
-    jsGen.forBlock["maze_if_path"] = function (block) {
-      const dir = block.getFieldValue("DIR");
-      const branch = jsGen.statementToCode(block, "DO");
-      return `if (__mazeHasPath("${dir}")) {\n${branch}}\n`;
-    };
-
-    jsGen.forBlock["maze_if_else_path"] = function (block) {
-      const dir = block.getFieldValue("DIR");
-      const branchDo = jsGen.statementToCode(block, "DO");
-      const branchElse = jsGen.statementToCode(block, "ELSE");
-      return `if (__mazeHasPath("${dir}")) {\n${branchDo}} else {\n${branchElse}}\n`;
-    };
-
-    // Khởi tạo Workspace
-    let workspace = null;
-    function initWorkspace(rendererName) {
-      const savedXml = workspace ? Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)) : null;
-      if (workspace) workspace.dispose();
-      workspace = Blockly.inject("blocklyDiv", {
-        toolbox: document.getElementById("toolbox"),
-        renderer: rendererName || "zelos",
-        trashcan: true,
-        scrollbars: true
-      });
-      if (savedXml) {
-        Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(savedXml), workspace);
-      }
+function addCommentToShared(event, shareId) {
+    event.preventDefault();
+    const accountUser = getCurrentUser();
+    if (!accountUser) {
+        alert("Chỉ những người đã tạo tài khoản và đăng nhập mới có thể bình luận.");
+        openAuthModal("login");
+        return;
     }
 
-    function changeRenderer(val) {
-      localStorage.setItem(STORAGE_KEYS.renderer, val);
-      initWorkspace(val);
+    const input = document.getElementById("commentInput_" + shareId);
+    const text = (input?.value || "").trim();
+    if (!text) return;
+
+    const shared = getSharedList();
+    const target = shared.find(s => s.id === shareId);
+    if (!target) return;
+
+    target.comments = target.comments || [];
+    target.comments.push({
+        author: getCurrentProfile().displayName,
+        username: accountUser,
+        text,
+        createdAt: new Date().toISOString()
+    });
+
+    setSharedList(shared);
+    renderSharedDetail();
+    renderSharedList();
+}
+
+function renderSharedDetail() {
+    const container = document.getElementById("sharedDetailContainer");
+    if (!container) return;
+
+    const item = getSharedList().find(s => s.id === inspectedSharedId);
+    if (!item) {
+        container.innerHTML = "";
+        return;
     }
 
-    // Sân khấu Turtle & Maze
-    const canvas = document.getElementById("stageCanvas");
-    const ctx = canvas.getContext("2d");
+    const accountUser = getCurrentUser();
+    const comments = item.comments || [];
 
-    // 0: đường đi, 1: tường, 2: đích. Hướng: 0=phải, 1=xuống, 2=trái, 3=lên
-    const MAZE_GRID = [
-      [1, 1, 1, 1, 1, 1, 1, 1],
-      [1, 0, 0, 0, 1, 0, 2, 1],
-      [1, 0, 1, 0, 1, 0, 1, 1],
-      [1, 0, 1, 0, 0, 0, 0, 1],
-      [1, 0, 1, 1, 1, 1, 0, 1],
-      [1, 0, 0, 0, 0, 0, 0, 1],
-      [1, 1, 1, 1, 1, 1, 1, 1]
-    ];
+    const commentsHtml = comments.length
+        ? comments.map(c => `
+            <div class="comment-item">
+                <div class="profile-title">${renderAuthorTrigger(c.author || c.username, c.username)} <span style="color:#9fb1c7;font-size:12px;">· ${escapeHtml(c.createdAt ? new Date(c.createdAt).toLocaleString("vi-VN") : "")}</span></div>
+                <p>${escapeHtml(c.text)}</p>
+            </div>
+        `).join("")
+        : '<div style="font-size:12px;color:#9fb1c7;margin:8px 0;">Chưa có bình luận nào.</div>';
 
-    const stageState = {
-      x: 240,
-      y: 160,
-      angle: -90,
-      penDown: true,
-      lineWidth: 2,
-      colour: "#38bdf8",
-      visible: true,
-      fontFamily: "Arial",
-      fontSize: 18,
-      fontStyle: "normal",
-      mazeX: 1,
-      mazeY: 1,
-      mazeDir: 0
+    const commentBoxHtml = accountUser
+        ? `
+            <form class="comment-form" onsubmit="addCommentToShared(event, '${escapeHtml(item.id)}')">
+                <input type="text" id="commentInput_${escapeHtml(item.id)}" placeholder="Viết bình luận..." required>
+                <button type="submit" class="run">Gửi</button>
+            </form>
+        `
+        : `
+            <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:#f3b465;">Cần tạo tài khoản / đăng nhập để bình luận.</span>
+                <button type="button" onclick="openAuthModal('register')">Đăng ký</button>
+                <button type="button" onclick="openAuthModal('login')">Đăng nhập</button>
+            </div>
+        `;
+
+    container.innerHTML = `
+        <div class="shared-detail-box">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+                <div class="project-meta">
+                    <h4>Chi tiết dự án: ${escapeHtml(item.name)}</h4>
+                    <div class="profile-title" style="color:#9fb1c7;font-size:12px;">Tác giả: ${renderAuthorTrigger(item.author, item.authorUsername)} <span>· ${escapeHtml(item.savedAt ? new Date(item.savedAt).toLocaleString("vi-VN") : "")}</span></div>
+                    <p><strong>Description:</strong> ${escapeHtml(item.description || "Không có mô tả.")}</p>
+                </div>
+                <div class="project-actions">
+                    <button class="run" onclick="inspectSharedProject('${escapeHtml(item.id)}')">Xem bên trong</button>
+                    <button onclick="remixSharedProject('${escapeHtml(item.id)}')">Remix</button>
+                </div>
+            </div>
+            <hr style="border:0;border-top:1px solid #2b3d57;margin:14px 0;">
+            <strong style="font-size:13px;">Bình luận (${comments.length})</strong>
+            <div class="comment-list">${commentsHtml}</div>
+            ${commentBoxHtml}
+        </div>
+    `;
+}
+
+function renderSharedList() {
+    const container = document.getElementById("sharedListContainer");
+    if (!container) return;
+
+    const list = getSharedList();
+    if (!list.length) {
+        container.innerHTML = '<div class="empty-box">Chưa có dự án nào được chia sẻ. Bấm <b>Chia sẻ</b> ở project của bạn để đăng lên đây.</div>';
+        return;
+    }
+
+    container.innerHTML = list.map(item => {
+        const followers = getFollowerCount(item.authorUsername);
+        const followerText = item.authorUsername && item.authorUsername !== "guest" ? ` · ${followers} followers` : "";
+        return `
+            <div class="project-card">
+                <div class="project-meta">
+                    <h4>${escapeHtml(item.name || "Project")}</h4>
+                    <p>${escapeHtml(item.description || "Không có mô tả.")}</p>
+                    <div class="profile-title" style="color:#9fb1c7;font-size:12px;">Bởi: ${renderAuthorTrigger(item.author, item.authorUsername)}<span>${escapeHtml(followerText)} · ${(item.comments || []).length} bình luận</span></div>
+                </div>
+                <div class="project-actions">
+                    <button class="run" onclick="inspectSharedProject('${escapeHtml(item.id)}')">Xem bên trong</button>
+                    <button onclick="remixSharedProject('${escapeHtml(item.id)}')">Remix</button>
+                    <button onclick="inspectedSharedId='${escapeHtml(item.id)}';renderSharedDetail();">Bình luận</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function renderHomeView() {
+    const listEl = document.getElementById("homeProjectList");
+    if (!listEl) return;
+
+    const q = (document.getElementById("homeSearch")?.value || "").trim().toLowerCase();
+    const filter = document.getElementById("homeFilter")?.value || "all";
+    const me = getCurrentUser() || "guest";
+    const mine = (getProjectsMap()[me] || []).map(p => ({
+        id: p.id,
+        name: p.name || "Project",
+        description: p.description || "Chưa có mô tả.",
+        author: getCurrentProfile().displayName,
+        type: "mine",
+        savedAt: p.savedAt || ""
+    }));
+    const shared = getSharedList().map(s => ({
+        id: s.id,
+        name: s.name || "Project chia sẻ",
+        description: s.description || "Không có mô tả.",
+        author: s.author || s.authorUsername || "Người dùng",
+        type: "shared",
+        commentsCount: (s.comments || []).length
+    }));
+
+    const merged = [...shared, ...mine].filter(item => {
+        const okType = filter === "all" || item.type === filter;
+        const okText = !q ||
+            item.name.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q) ||
+            item.author.toLowerCase().includes(q);
+        return okType && okText;
+    });
+
+    if (!merged.length) {
+        listEl.innerHTML = '<div class="empty-box">Không có project nào phù hợp.</div>';
+        return;
+    }
+
+    listEl.innerHTML = merged.map(item => {
+        const actionBtn = item.type === "shared"
+            ? `<button class="run" onclick="inspectSharedProject('${escapeHtml(item.id)}')">Mở trong Studio</button>`
+            : `<button class="run" onclick="openProjectById('${escapeHtml(item.id)}')">Mở</button>`;
+        const tag = item.type === "shared"
+            ? `Đã chia sẻ · ${item.commentsCount} bình luận`
+            : `Của bạn${item.savedAt ? " · " + escapeHtml(new Date(item.savedAt).toLocaleString("vi-VN")) : ""}`;
+
+        return `
+            <div class="project-card">
+                <div class="project-meta">
+                    <h4>${escapeHtml(item.name)}</h4>
+                    <p>${escapeHtml(item.description)}</p>
+                    <small>Tác giả: ${escapeHtml(item.author)} · ${tag}</small>
+                </div>
+                <div class="project-actions">${actionBtn}</div>
+            </div>
+        `;
+    }).join("");
+}
+
+function createHomeProject() {
+    const name = prompt("Tên project mới:", "Project mới");
+    if (name === null) return;
+    const description = prompt("Mô tả ngắn:", "");
+    if (description === null) return;
+
+    const u = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    const list = map[u] || [];
+    const newId = "proj_" + Date.now();
+    const record = {
+        id: newId,
+        name: name.trim() || "Project mới",
+        description: description.trim(),
+        savedAt: new Date().toISOString(),
+        language: currentLang,
+        workspace: { blocks: { languageVersion: 0, blocks: [] } }
     };
-
-    function drawMaze() {
-      const cell = 40;
-      const offsetX = (canvas.width - MAZE_GRID[0].length * cell) / 2;
-      const offsetY = (canvas.height - MAZE_GRID.length * cell) / 2;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let r = 0; r < MAZE_GRID.length; r++) {
-        for (let c = 0; c < MAZE_GRID[r].length; c++) {
-          const x = offsetX + c * cell;
-          const y = offsetY + r * cell;
-          const val = MAZE_GRID[r][c];
-          ctx.fillStyle = val === 1 ? "#334155" : val === 2 ? "#166534" : "#1e293b";
-          ctx.fillRect(x, y, cell - 2, cell - 2);
-          if (val === 2) {
-            ctx.fillStyle = "#86efac";
-            ctx.font = "bold 16px sans-serif";
-            ctx.fillText("★", x + 12, y + 25);
-          }
-        }
-      }
-
-      const px = offsetX + stageState.mazeX * cell + cell / 2 - 1;
-      const py = offsetY + stageState.mazeY * cell + cell / 2 - 1;
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(px, py, 11, 0, Math.PI * 2);
-      ctx.fill();
+    map[u] = [record, ...list];
+    setProjectsMap(map);
+    activeProjectId = newId;
+    if (workspace) {
+        workspace.clear();
+        updateCode();
     }
+    renderHomeView();
+    renderProjectsList();
+}
 
-    function drawTurtleMarker() {
-      if (!stageState.visible) return;
-      const rad = (stageState.angle * Math.PI) / 180;
-      ctx.save();
-      ctx.translate(stageState.x, stageState.y);
-      ctx.rotate(rad);
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath();
-      ctx.moveTo(10, 0);
-      ctx.lineTo(-7, -6);
-      ctx.lineTo(-4, 0);
-      ctx.lineTo(-7, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
+function createClassroom() {
+    const teacher = getCurrentUser() || "guest";
+    const name = prompt("Tên lớp học:", "Lớp Tin học");
+    if (name === null) return;
+    const task = prompt("Nhiệm vụ / thông báo chung:", "Tạo chương trình Blockly và nộp bài.");
+    if (task === null) return;
 
-    function resetStage() {
-      stageState.x = canvas.width / 2;
-      stageState.y = canvas.height / 2;
-      stageState.angle = -90;
-      stageState.penDown = true;
-      stageState.lineWidth = 2;
-      stageState.colour = "#38bdf8";
-      stageState.visible = true;
-      stageState.mazeX = 1;
-      stageState.mazeY = 1;
-      stageState.mazeDir = 0;
-
-      const mode = document.getElementById("stageModeSelect").value;
-      if (mode === "maze") {
-        document.getElementById("stageHint").textContent = "Maze: Đưa điểm xanh tới ô ★";
-        drawMaze();
-      } else {
-        document.getElementById("stageHint").textContent = "Turtle: Rùa vẽ tại tâm";
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawTurtleMarker();
-      }
-    }
-
-    function assertTurtleMode(blockName) {
-      if (document.getElementById("stageModeSelect").value !== "turtle") {
-        throw new Error(`Khối "${blockName}" chỉ dùng cho Sân khấu Turtle.`);
-      }
-    }
-
-    function assertMazeMode(blockName) {
-      if (document.getElementById("stageModeSelect").value !== "maze") {
-        throw new Error(`Khối "${blockName}" chỉ dùng cho Sân khấu Maze.`);
-      }
-    }
-
-    window.__turtleMove = function (dir, steps) {
-      assertTurtleMode("move");
-      const dist = Number(steps) || 0;
-      const sign = dir === "BACKWARD" ? -1 : 1;
-      const rad = (stageState.angle * Math.PI) / 180;
-      const nx = stageState.x + Math.cos(rad) * dist * sign;
-      const ny = stageState.y + Math.sin(rad) * dist * sign;
-      if (stageState.penDown) {
-        ctx.strokeStyle = stageState.colour;
-        ctx.lineWidth = Math.max(1, Number(stageState.lineWidth) || 1);
-        ctx.beginPath();
-        ctx.moveTo(stageState.x, stageState.y);
-        ctx.lineTo(nx, ny);
-        ctx.stroke();
-      }
-      stageState.x = nx;
-      stageState.y = ny;
-    };
-
-    window.__turtleTurn = function (dir, angle) {
-      assertTurtleMode("turn");
-      const deg = Number(angle) || 0;
-      stageState.angle += dir === "LEFT" ? -deg : deg;
-    };
-
-    window.__turtlePen = function (state) {
-      assertTurtleMode("pen");
-      stageState.penDown = state === "DOWN";
-    };
-
-    window.__turtleWidth = function (w) {
-      assertTurtleMode("set width to");
-      stageState.lineWidth = Number(w) || 1;
-    };
-
-    window.__turtleSetColour = function (col) {
-      assertTurtleMode("set colour to");
-      stageState.colour = col || "#ffffff";
-    };
-
-    window.__turtleVisibility = function (vis) {
-      assertTurtleMode("turtle visibility");
-      stageState.visible = vis === "SHOW";
-    };
-
-    window.__turtlePrint = function (txt) {
-      assertTurtleMode("turtle print");
-      ctx.fillStyle = stageState.colour;
-      ctx.font = `${stageState.fontStyle} ${stageState.fontSize}px ${stageState.fontFamily}`;
-      ctx.fillText(String(txt), stageState.x, stageState.y);
-    };
-
-    window.__turtleFont = function (font, size, style) {
-      assertTurtleMode("font");
-      stageState.fontFamily = font;
-      stageState.fontSize = Number(size) || 18;
-      stageState.fontStyle = style;
-    };
-
-    function getDirDelta(dir) {
-      if (dir === 0) return [1, 0];
-      if (dir === 1) return [0, 1];
-      if (dir === 2) return [-1, 0];
-      return [0, -1];
-    }
-
-    function targetDirFromRel(rel) {
-      if (rel === "LEFT") return (stageState.mazeDir + 3) % 4;
-      if (rel === "RIGHT") return (stageState.mazeDir + 1) % 4;
-      return stageState.mazeDir;
-    }
-
-    window.__mazeHasPath = function (rel) {
-      assertMazeMode("if path");
-      const [dx, dy] = getDirDelta(targetDirFromRel(rel));
-      const nx = stageState.mazeX + dx;
-      const ny = stageState.mazeY + dy;
-      return Boolean(MAZE_GRID[ny] && MAZE_GRID[ny][nx] !== undefined && MAZE_GRID[ny][nx] !== 1);
-    };
-
-    window.__mazeMoveForward = function () {
-      assertMazeMode("move forward");
-      if (window.__mazeHasPath("AHEAD")) {
-        const [dx, dy] = getDirDelta(stageState.mazeDir);
-        stageState.mazeX += dx;
-        stageState.mazeY += dy;
-        drawMaze();
-      } else {
-        logConsole("Maze: Có tường phía trước.");
-      }
-    };
-
-    window.__mazeTurn = function (rel) {
-      assertMazeMode("turn");
-      stageState.mazeDir = targetDirFromRel(rel);
-      drawMaze();
-    };
-
-    window.__mazeAtGoal = function () {
-      assertMazeMode("repeat until goal");
-      return MAZE_GRID[stageState.mazeY][stageState.mazeX] === 2;
-    };
-
-    function runWorkspaceCode() {
-      resetStage();
-      document.getElementById("consoleOutput").textContent = "";
-      const code = jsGen.workspaceToCode(workspace);
-      try {
-        new Function(code)();
-        if (document.getElementById("stageModeSelect").value === "turtle") {
-          drawTurtleMarker();
-        } else if (window.__mazeAtGoal()) {
-          logConsole("Maze: Đã tới đích thành công!");
-        }
-      } catch (err) {
-        logConsole("Lỗi thực thi: " + err.message);
-      }
-    }
-
-    function clearWorkspaceBlocks() {
-      workspace.clear();
-      resetStage();
-    }
-
-    // Lưu trữ cục bộ (Profile, Mã lớp ngẫu nhiên, Chat, Nộp bài)
-    function loadJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function saveJson(key, val) {
-      localStorage.setItem(key, JSON.stringify(val));
-    }
-
-    function sanitizeText(str) {
-      return String(str || "").trim().slice(0, 200);
-    }
-
-    function getProfile() {
-      return loadJson(STORAGE_KEYS.profile, { name: "Học sinh mới", role: "student" });
-    }
-
-    function saveProfile() {
-      const name = sanitizeText(document.getElementById("profileNameInput").value) || "Học sinh mới";
-      const role = document.getElementById("profileRoleInput").value;
-      saveJson(STORAGE_KEYS.profile, { name, role });
-      renderHeader();
-      logConsole(`Đã lưu tài khoản: ${name} (${role === "teacher" ? "Giáo viên" : "Học sinh"})`);
-    }
-
-    function generateClassCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const classes = loadJson(STORAGE_KEYS.classes, {});
-      let code = "";
-      do {
-        code = "";
-        for (let i = 0; i < 6; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-      } while (classes[code]);
-      return code;
-    }
-
-    function createClassroom() {
-      const className = sanitizeText(document.getElementById("newClassName").value) || "Lớp học mới";
-      const code = generateClassCode();
-      const profile = getProfile();
-      const classes = loadJson(STORAGE_KEYS.classes, {});
-      classes[code] = {
+    const code = "CLS" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const list = getClassrooms();
+    list.unshift({
+        id: "cls_" + Date.now(),
         code,
-        className,
-        owner: profile.name,
-        createdAt: new Date().toLocaleString("vi-VN")
-      };
-      saveJson(STORAGE_KEYS.classes, classes);
-      localStorage.setItem(STORAGE_KEYS.activeClass, code);
-      document.getElementById("newClassName").value = "";
-      renderClassroom();
-      renderHeader();
+        name: name.trim() || "Lớp học",
+        teacher,
+        task: task.trim() || "Tự do thực hành.",
+        members: [teacher],
+        assignments: [],
+        submissions: [],
+        messages: []
+    });
+    setClassrooms(list);
+    renderClassroomView();
+}
+
+function joinClassroomByCode(targetId = null) {
+    const me = getCurrentUser() || "guest";
+    const list = getClassrooms();
+    let cls = targetId ? list.find(c => c.id === targetId) : null;
+
+    if (!cls) {
+        const entered = prompt("Nhập mã lớp học (ví dụ CLS1A2B):", "");
+        if (!entered) return;
+        cls = list.find(c => c.code.toLowerCase() === entered.trim().toLowerCase());
+        if (!cls) {
+            alert("Không tìm thấy lớp với mã này.");
+            return;
+        }
     }
 
-    function joinClassroomByInput() {
-      const code = sanitizeText(document.getElementById("joinClassCode").value).toUpperCase();
-      const classes = loadJson(STORAGE_KEYS.classes, {});
-      if (!classes[code]) {
-        logConsole("Không tìm thấy mã lớp: " + code);
+    if (!cls.members.includes(me)) {
+        cls.members.push(me);
+        setClassrooms(list);
+    }
+    renderClassroomView();
+}
+
+function addClassAssignment(classId) {
+    const title = prompt("Tên bài tập:", "Bài thực hành Blockly");
+    if (title === null) return;
+    const due = prompt("Hạn nộp:", "Trong buổi học");
+    if (due === null) return;
+
+    const list = getClassrooms();
+    const cls = list.find(c => c.id === classId);
+    if (!cls) return;
+
+    cls.assignments = cls.assignments || [];
+    cls.assignments.unshift({
+        id: "asm_" + Date.now(),
+        title: title.trim() || "Bài tập",
+        due: due.trim() || "Không giới hạn"
+    });
+    setClassrooms(list);
+    renderClassroomView();
+}
+
+function submitClasswork(classId) {
+    if (!workspace) {
+        alert("Workspace chưa sẵn sàng.");
         return;
-      }
-      localStorage.setItem(STORAGE_KEYS.activeClass, code);
-      document.getElementById("joinClassCode").value = "";
-      renderClassroom();
-      renderHeader();
     }
+    const me = getCurrentUser() || "guest";
+    const list = getClassrooms();
+    const cls = list.find(c => c.id === classId);
+    if (!cls) return;
 
-    function getActiveClassCode() {
-      return localStorage.getItem(STORAGE_KEYS.activeClass) || "";
-    }
+    const note = prompt("Ghi chú bài nộp:", "Đã hoàn thành");
+    if (note === null) return;
 
-    function sendChatMessage() {
-      const code = getActiveClassCode();
-      if (!code) {
-        logConsole("Hãy tạo hoặc chọn một mã lớp trước khi chat.");
+    cls.members = cls.members || [];
+    if (!cls.members.includes(me)) cls.members.push(me);
+
+    cls.submissions = cls.submissions || [];
+    cls.submissions.unshift({
+        id: "sub_" + Date.now(),
+        student: me,
+        note: note.trim(),
+        score: "",
+        feedback: "",
+        submittedAt: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        workspace: Blockly.serialization.workspaces.save(workspace)
+    });
+    setClassrooms(list);
+    renderClassroomView();
+    alert("Đã nộp bài vào lớp " + cls.name + ".");
+}
+
+function gradeSubmission(classId, subId) {
+    const list = getClassrooms();
+    const cls = list.find(c => c.id === classId);
+    const sub = cls?.submissions?.find(s => s.id === subId);
+    if (!sub) return;
+
+    const score = prompt("Điểm số:", sub.score || "10/10");
+    if (score === null) return;
+    const feedback = prompt("Nhận xét:", sub.feedback || "Làm tốt.");
+    if (feedback === null) return;
+
+    sub.score = score.trim();
+    sub.feedback = feedback.trim();
+    setClassrooms(list);
+    renderClassroomView();
+}
+
+function openSubmission(classId, subId) {
+    const cls = getClassrooms().find(c => c.id === classId);
+    const sub = cls?.submissions?.find(s => s.id === subId);
+    if (!sub || !workspace) return;
+
+    workspace.clear();
+    activeProjectId = null;
+    Blockly.serialization.workspaces.load(sub.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đang mở bài nộp của ${sub.student} (${cls.name}).`;
+}
+
+function sendProjectInClass(classId) {
+    if (!workspace) {
+        alert("Workspace chưa sẵn sàng.");
         return;
-      }
-      const text = sanitizeText(document.getElementById("chatInput").value);
-      if (!text) return;
-      const profile = getProfile();
-      const chats = loadJson(STORAGE_KEYS.chats, {});
-      chats[code] = chats[code] || [];
-      chats[code].push({
-        sender: profile.name,
+    }
+    const sender = getCurrentUser() || "guest";
+    const cls = getClassrooms().find(c => c.id === classId);
+    const peers = (cls?.members || []).filter(m => m !== sender);
+    const recipient = prompt(
+        `Gửi tới tài khoản nào${peers.length ? " (" + peers.join(", ") + ")" : ""}:`,
+        cls?.teacher || ""
+    );
+    if (!recipient) return;
+
+    const title = prompt("Tên project gửi đi:", "Project chia sẻ trong lớp");
+    if (title === null) return;
+    const note = prompt("Lời nhắn:", "");
+    if (note === null) return;
+
+    const toUser = recipient.trim();
+    const inbox = getClassInbox();
+    inbox[toUser] = inbox[toUser] || [];
+    inbox[toUser].unshift({
+        id: "inb_" + Date.now(),
+        from: sender,
+        fromName: getProfile(sender).displayName,
+        title: title.trim() || "Project",
+        note: note.trim(),
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        workspace: Blockly.serialization.workspaces.save(workspace)
+    });
+    setClassInbox(inbox);
+    renderReceivedProjects();
+    alert(`Đã gửi project cho ${toUser}.`);
+}
+
+function openInboxProject(msgId) {
+    const me = getCurrentUser() || "guest";
+    const msg = (getClassInbox()[me] || []).find(m => m.id === msgId);
+    if (!msg || !workspace) return;
+
+    workspace.clear();
+    activeProjectId = null;
+    Blockly.serialization.workspaces.load(msg.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đang mở project "${msg.title}" từ ${msg.fromName}.`;
+}
+
+function sendClassMessage(e, classId) {
+    e.preventDefault();
+    const inp = document.getElementById("clsChatInput_" + classId);
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+
+    const me = getCurrentUser() || "guest";
+    const list = getClassrooms();
+    const cls = list.find(c => c.id === classId);
+    if (!cls) return;
+
+    cls.messages = cls.messages || [];
+    cls.messages.push({
+        sender: getProfile(me).displayName,
         text,
         time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
-      });
-      saveJson(STORAGE_KEYS.chats, chats);
-      document.getElementById("chatInput").value = "";
-      renderClassroom();
-    }
+    });
+    setClassrooms(list);
+    inp.value = "";
+    renderClassroomView();
+}
 
-    function submitWorkToTeacher() {
-      const code = getActiveClassCode();
-      if (!code) {
-        logConsole("Hãy tham gia hoặc tạo mã lớp trước khi gửi bài.");
+function renderReceivedProjects() {
+    const box = document.getElementById("receivedProjectsBox");
+    if (!box) return;
+    const me = getCurrentUser() || "guest";
+    const items = getClassInbox()[me] || [];
+
+    if (!items.length) {
+        box.innerHTML = `<strong>Project nhận được</strong><p style="margin:6px 0 0;font-size:12px;color:#9fb1c8;">Chưa có project nào gửi đến tài khoản <b>${escapeHtml(me)}</b>.</p>`;
         return;
-      }
-      const profile = getProfile();
-      const note = sanitizeText(document.getElementById("submissionNote").value) || "Bài làm Blockly";
-      const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
-      const submissions = loadJson(STORAGE_KEYS.submissions, {});
-      submissions[code] = submissions[code] || [];
-      submissions[code].unshift({
-        student: profile.name,
-        note,
-        xml,
-        time: new Date().toLocaleString("vi-VN")
-      });
-      saveJson(STORAGE_KEYS.submissions, submissions);
-      document.getElementById("submissionNote").value = "";
-      logConsole(`Đã gửi bài vào lớp ${code}.`);
-      renderClassroom();
     }
 
-    function saveWorkspaceXml() {
-      const profile = getProfile();
-      const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
-      const drafts = loadJson(STORAGE_KEYS.drafts, []);
-      drafts.unshift({
-        id: Date.now(),
-        author: profile.name,
-        xml,
-        time: new Date().toLocaleString("vi-VN")
-      });
-      saveJson(STORAGE_KEYS.drafts, drafts.slice(0, 20));
-      logConsole("Đã lưu bản nháp vào Profile.");
-      renderDrafts();
-    }
+    box.innerHTML = `
+        <strong>Project nhận được (${items.length})</strong>
+        <div class="comment-list">
+            ${items.map(m => `
+                <div class="comment-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                        <strong>${escapeHtml(m.title)}</strong> <small style="color:#9fb1c8;">· Từ ${escapeHtml(m.fromName)} (${escapeHtml(m.time)})</small>
+                        ${m.note ? `<p>${escapeHtml(m.note)}</p>` : ""}
+                    </div>
+                    <button class="run" onclick="openInboxProject('${escapeHtml(m.id)}')">Mở xem</button>
+                </div>
+            `).join("")}
+        </div>
+    `;
+}
 
-    function loadDraftXml(id) {
-      const drafts = loadJson(STORAGE_KEYS.drafts, []);
-      const found = drafts.find((d) => d.id === id);
-      if (!found) return;
-      workspace.clear();
-      Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(found.xml), workspace);
-      switchView("workspace");
-    }
+function renderClassroomView() {
+    renderReceivedProjects();
+    const listEl = document.getElementById("classroomList");
+    if (!listEl) return;
 
-    function renderHeader() {
-      const p = getProfile();
-      const code = getActiveClassCode();
-      document.getElementById("headerUser").textContent = p.name;
-      document.getElementById("headerClass").textContent = code || "---";
-    }
-
-    function renderClassroom() {
-      const code = getActiveClassCode();
-      const classes = loadJson(STORAGE_KEYS.classes, {});
-      const infoEl = document.getElementById("activeClassInfo");
-      const chatEl = document.getElementById("chatMessages");
-      const subEl = document.getElementById("submissionsList");
-
-      if (!code || !classes[code]) {
-        infoEl.textContent = "Chưa chọn lớp nào";
-        chatEl.innerHTML = `<div class="meta">Chọn hoặc tạo mã lớp để xem chat.</div>`;
-        subEl.innerHTML = `<div class="meta">Chưa có bài nộp nào.</div>`;
+    const list = getClassrooms();
+    if (!list.length) {
+        listEl.innerHTML = '<div class="empty-box">Chưa có lớp học nào. Bấm <b>+ Tạo lớp</b> để bắt đầu.</div>';
         return;
-      }
-
-      infoEl.innerHTML = `<span class="class-code">${code}</span> — <strong>${classes[code].className}</strong>`;
-
-      const chats = loadJson(STORAGE_KEYS.chats, {})[code] || [];
-      chatEl.innerHTML = chats.length
-        ? chats.map((m) => `<div class="chat-item"><div><strong>${m.sender}</strong> <span class="meta">(${m.time})</span></div><div>${m.text}</div></div>`).join("")
-        : `<div class="meta">Chưa có tin nhắn nào trong lớp.</div>`;
-
-      const subs = loadJson(STORAGE_KEYS.submissions, {})[code] || [];
-      subEl.innerHTML = subs.length
-        ? subs.map((s) => `<div class="sub-item"><div><strong>${s.student}</strong> <span class="meta">• ${s.time}</span></div><div>${s.note}</div></div>`).join("")
-        : `<div class="meta">Chưa có bài nộp nào cho mã lớp này.</div>`;
     }
 
-    function renderDrafts() {
-      const drafts = loadJson(STORAGE_KEYS.drafts, []);
-      const el = document.getElementById("savedDraftsList");
-      el.innerHTML = drafts.length
-        ? drafts.map((d) => `<div class="sub-item row" style="justify-content:space-between;"><div><div><strong>${d.author}</strong></div><div class="meta">${d.time}</div></div><button onclick="loadDraftXml(${d.id})">Mở lại</button></div>`).join("")
-        : `<div class="meta">Chưa có bản nháp nào.</div>`;
+    listEl.innerHTML = list.map(cls => {
+        const assignments = cls.assignments || [];
+        const submissions = cls.submissions || [];
+        const messages = cls.messages || [];
+        const members = cls.members || [];
+
+        const asmHtml = assignments.length
+            ? assignments.map(a => `<div>• <b>${escapeHtml(a.title)}</b> — Hạn: ${escapeHtml(a.due)}</div>`).join("")
+            : `<div style="color:#9fb1c8;">Chưa có bài tập.</div>`;
+
+        const subHtml = submissions.length
+            ? submissions.map(s => `
+                <div class="comment-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div>
+                        <strong>${escapeHtml(s.student)}</strong> <small style="color:#9fb1c8;">(${escapeHtml(s.submittedAt)})</small>
+                        ${s.note ? `<div>${escapeHtml(s.note)}</div>` : ""}
+                        ${(s.score || s.feedback) ? `<div style="color:#7ef2ce;">Điểm: ${escapeHtml(s.score || "-")} · Nhận xét: ${escapeHtml(s.feedback || "-")}</div>` : ""}
+                    </div>
+                    <div class="project-actions">
+                        <button onclick="openSubmission('${escapeHtml(cls.id)}','${escapeHtml(s.id)}')">Xem bài</button>
+                        <button onclick="gradeSubmission('${escapeHtml(cls.id)}','${escapeHtml(s.id)}')">Chấm điểm</button>
+                    </div>
+                </div>
+            `).join("")
+            : `<div style="color:#9fb1c8;">Chưa có bài nộp.</div>`;
+
+        const chatHtml = messages.length
+            ? messages.map(m => `<div><b>${escapeHtml(m.sender)}</b> <small style="color:#9fb1c8;">(${escapeHtml(m.time)})</small>: ${escapeHtml(m.text)}</div>`).join("")
+            : `<div style="color:#9fb1c8;">Chưa có tin nhắn.</div>`;
+
+        return `
+            <div class="project-card" style="flex-direction:column;">
+                <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                    <div class="project-meta">
+                        <h4>${escapeHtml(cls.name)} <small>(Mã: <b>${escapeHtml(cls.code)}</b>)</small></h4>
+                        <p>${escapeHtml(cls.task)}</p>
+                        <small>Giáo viên: ${escapeHtml(cls.teacher)} · Sĩ số/Điểm danh: ${members.length} (${escapeHtml(members.join(", "))})</small>
+                    </div>
+                    <div class="project-actions">
+                        <button onclick="joinClassroomByCode('${escapeHtml(cls.id)}')">Điểm danh / Tham gia</button>
+                        <button class="run" onclick="submitClasswork('${escapeHtml(cls.id)}')">Nộp bài</button>
+                        <button onclick="sendProjectInClass('${escapeHtml(cls.id)}')">Gửi project</button>
+                        <button onclick="addClassAssignment('${escapeHtml(cls.id)}')">+ Bài tập</button>
+                    </div>
+                </div>
+
+                <div class="sub-box">
+                    <strong>Bài tập lớp (${assignments.length})</strong>
+                    <div style="margin-top:6px;display:grid;gap:4px;">${asmHtml}</div>
+                </div>
+
+                <div class="sub-box">
+                    <strong>Bài nộp (${submissions.length})</strong>
+                    <div class="comment-list" style="margin:6px 0 0;">${subHtml}</div>
+                </div>
+
+                <div class="sub-box">
+                    <strong>Chat lớp học</strong>
+                    <div style="margin:6px 0;display:grid;gap:4px;max-height:130px;overflow:auto;">${chatHtml}</div>
+                    <form class="comment-form" onsubmit="sendClassMessage(event,'${escapeHtml(cls.id)}')">
+                        <input type="text" id="clsChatInput_${escapeHtml(cls.id)}" placeholder="Nhập tin nhắn..." required>
+                        <button type="submit" class="run">Gửi</button>
+                    </form>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function switchView(viewName) {
+    currentViewName = viewName;
+    document.body.classList.remove("home-mode", "projects-mode", "class-mode");
+    if (viewName === "home") {
+        document.body.classList.add("home-mode");
+        renderHomeView();
+    } else if (viewName === "projects") {
+        document.body.classList.add("projects-mode");
+        renderViewedProfileBox();
+        renderProfileBox();
+        renderProjectsList();
+        renderSharedList();
+        renderSharedDetail();
+    } else if (viewName === "class") {
+        document.body.classList.add("class-mode");
+        renderClassroomView();
+    } else {
+        resizeWorkspace();
+    }
+}
+
+function startNewProject() {
+    if (workspace) workspace.clear();
+    activeProjectId = null;
+    unlockCategories();
+    updateCode();
+    switchView("workspace");
+}
+
+function openProjectById(id) {
+    const user = getCurrentUser() || "guest";
+    const target = (getProjectsMap()[user] || []).find(item => item.id === id);
+    if (!target || !workspace) return;
+
+    workspace.clear();
+    activeProjectId = target.id;
+    Blockly.serialization.workspaces.load(target.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đã mở project "${target.name}".`;
+}
+
+function renameProjectById(id) {
+    const user = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    const list = map[user] || [];
+    const target = list.find(item => item.id === id);
+    if (!target) return;
+
+    const nextName = prompt("Nhập tên mới cho project:", target.name || "Project");
+    if (nextName === null) return;
+
+    target.name = nextName.trim() || target.name || "Project";
+    target.savedAt = new Date().toISOString();
+    setProjectsMap(map);
+    renderProjectsList();
+    renderHomeView();
+}
+
+function deleteProjectById(id) {
+    const user = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    map[user] = (map[user] || []).filter(item => item.id !== id);
+    setProjectsMap(map);
+    if (activeProjectId === id) activeProjectId = null;
+    renderProjectsList();
+    renderHomeView();
+}
+
+function renderProjectsList() {
+    const user = getCurrentUser() || "guest";
+    const list = getProjectsMap()[user] || [];
+    const container = document.getElementById("projectListContainer");
+    if (!container) return;
+
+    if (!list.length) {
+        container.innerHTML = '<div class="empty-box">Chưa có project nào được lưu. Bấm <b>Lưu</b> ở Workspace để đặt tên và lưu project.</div>';
+        return;
     }
 
-    function switchView(name) {
-      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-      document.querySelectorAll("header .nav-group button").forEach((b) => b.classList.remove("active-tab"));
-      document.getElementById("view-" + name).classList.add("active");
-      document.getElementById("tab-" + name).classList.add("active-tab");
-      if (name === "workspace") {
+    container.innerHTML = list.map(proj => {
+        const timeText = proj.savedAt ? new Date(proj.savedAt).toLocaleString("vi-VN") : "";
+        return `
+            <div class="project-card">
+                <div class="project-meta">
+                    <h4>${escapeHtml(proj.name || "Project")}</h4>
+                    <p>${escapeHtml(proj.description || "Chưa có mô tả.")}</p>
+                    <small>Cập nhật: ${escapeHtml(timeText)}</small>
+                </div>
+                <div class="project-actions">
+                    <button class="run" onclick="openProjectById('${escapeHtml(proj.id)}')">Mở</button>
+                    <button onclick="publishProjectToShare('${escapeHtml(proj.id)}')">Chia sẻ</button>
+                    <button onclick="renameProjectById('${escapeHtml(proj.id)}')">Đổi tên</button>
+                    <button class="danger" onclick="deleteProjectById('${escapeHtml(proj.id)}')">Xóa</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function renderAuthUI() {
+    const user = getCurrentUser();
+    const avatar = user ? (getProfile(user).avatar || "") : "";
+    const badge = document.getElementById("userBadge");
+    if (!badge) return;
+    if (avatar) {
+        badge.innerHTML = `${renderAvatar(avatar, 18)}<span>${escapeHtml(user)}</span>`;
+    } else {
+        badge.textContent = "👤 " + (user || t("guest"));
+    }
+    document.getElementById("loginBtn").style.display = user ? "none" : "";
+    document.getElementById("registerBtn").style.display = user ? "none" : "";
+    document.getElementById("logoutBtn").style.display = user ? "" : "none";
+}
+
+function openAuthModal(mode) {
+    authMode = mode;
+    document.getElementById("authTitle").textContent = mode === "register" ? t("register") : t("login");
+    document.getElementById("authMessage").textContent = "";
+    document.getElementById("authUsername").value = "";
+    document.getElementById("authPassword").value = "";
+    document.getElementById("authBackdrop").classList.add("open");
+    document.getElementById("authUsername").focus();
+}
+
+function closeAuthModal() {
+    document.getElementById("authBackdrop").classList.remove("open");
+}
+
+function closeAuthOnBackdrop(event) {
+    if (event.target.id === "authBackdrop") closeAuthModal();
+}
+
+function submitAuth(event) {
+    event.preventDefault();
+    const username = document.getElementById("authUsername").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const msgEl = document.getElementById("authMessage");
+    const users = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+
+    if (!username || !password) return;
+
+    if (authMode === "register") {
+        if (users[username]) {
+            msgEl.textContent = t("userExists");
+            return;
+        }
+        users[username] = { password };
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        localStorage.setItem(AUTH_KEY, username);
+        msgEl.textContent = t("registerOk");
+    } else {
+        if (!users[username] || users[username].password !== password) {
+            msgEl.textContent = t("loginFail");
+            return;
+        }
+        localStorage.setItem(AUTH_KEY, username);
+        msgEl.textContent = t("loginOk");
+    }
+
+    activeProjectId = null;
+    renderAuthUI();
+    renderProfileBox();
+    renderHomeView();
+    renderClassroomView();
+    loadSavedProjectFromBrowser();
+    switchView(currentViewName);
+    closeAuthModal();
+}
+
+function logoutUser() {
+    localStorage.removeItem(AUTH_KEY);
+    activeProjectId = null;
+    renderAuthUI();
+    renderProfileBox();
+    renderHomeView();
+    renderClassroomView();
+    loadSavedProjectFromBrowser();
+    switchView(currentViewName);
+    document.getElementById("output").textContent = t("logoutOk");
+}
+
+function makeToolbox() {
+    return {
+        kind: "categoryToolbox",
+        contents: [
+            {
+                kind: "category", name: t("logic"), categorystyle: "logic_category",
+                contents: [
+                    { kind: "block", type: "controls_if" },
+                    { kind: "block", type: "controls_ifelse" },
+                    { kind: "block", type: "logic_compare" },
+                    { kind: "block", type: "logic_operation" },
+                    { kind: "block", type: "logic_negate" },
+                    { kind: "block", type: "logic_boolean" },
+                    { kind: "block", type: "logic_null" },
+                    { kind: "block", type: "logic_ternary" }
+                ]
+            },
+            {
+                kind: "category", name: t("loops"), categorystyle: "loop_category",
+                contents: [
+                    { kind: "block", type: "controls_repeat_ext" },
+                    { kind: "block", type: "controls_whileUntil" },
+                    { kind: "block", type: "controls_for" },
+                    { kind: "block", type: "controls_forEach" },
+                    { kind: "block", type: "controls_flow_statements" }
+                ]
+            },
+            {
+                kind: "category", name: t("math"), categorystyle: "math_category",
+                contents: [
+                    { kind: "block", type: "math_number" },
+                    { kind: "block", type: "math_arithmetic" },
+                    { kind: "block", type: "math_single" },
+                    { kind: "block", type: "math_trig" },
+                    { kind: "block", type: "math_constant" },
+                    { kind: "block", type: "math_number_property" },
+                    { kind: "block", type: "math_round" },
+                    { kind: "block", type: "math_on_list" },
+                    { kind: "block", type: "math_modulo" },
+                    { kind: "block", type: "math_constrain" },
+                    { kind: "block", type: "math_random_int" },
+                    { kind: "block", type: "math_random_float" },
+                    { kind: "block", type: "math_atan2" }
+                ]
+            },
+            {
+                kind: "category", name: t("text"), categorystyle: "text_category",
+                contents: [
+                    { kind: "block", type: "text" },
+                    { kind: "block", type: "text_join" },
+                    { kind: "block", type: "text_append" },
+                    { kind: "block", type: "text_length" },
+                    { kind: "block", type: "text_isEmpty" },
+                    { kind: "block", type: "text_indexOf" },
+                    { kind: "block", type: "text_charAt" },
+                    { kind: "block", type: "text_getSubstring" },
+                    { kind: "block", type: "text_changeCase" },
+                    { kind: "block", type: "text_trim" },
+                    { kind: "block", type: "text_print" },
+                    { kind: "block", type: "text_prompt_ext" },
+                    { kind: "block", type: "text_count" },
+                    { kind: "block", type: "text_replace" },
+                    { kind: "block", type: "text_reverse" }
+                ]
+            },
+            { kind: "category", name: t("variables"), categorystyle: "variable_category", custom: "VARIABLE" },
+            {
+                kind: "category", name: t("lists"), categorystyle: "list_category",
+                contents: [
+                    { kind: "block", type: "lists_create_empty" },
+                    { kind: "block", type: "lists_create_with" },
+                    { kind: "block", type: "lists_repeat" },
+                    { kind: "block", type: "lists_length" },
+                    { kind: "block", type: "lists_isEmpty" },
+                    { kind: "block", type: "lists_indexOf" },
+                    { kind: "block", type: "lists_getIndex" },
+                    { kind: "block", type: "lists_setIndex" },
+                    { kind: "block", type: "lists_getSublist" },
+                    { kind: "block", type: "lists_split" },
+                    { kind: "block", type: "lists_sort" },
+                    { kind: "block", type: "lists_reverse" }
+                ]
+            },
+            { kind: "category", name: t("functions"), categorystyle: "procedure_category", custom: "PROCEDURE" },
+            {
+                kind: "category", name: t("colours"), colour: "#a5745b",
+                contents: [
+                    { kind: "block", type: "field_colour", fields: { COLOUR: "#ff0000" } },
+                    { kind: "block", type: "colour_random" },
+                    {
+                        kind: "block", type: "colour_rgb",
+                        inputs: {
+                            RED: { shadow: { type: "math_number", fields: { NUM: 100 } } },
+                            GREEN: { shadow: { type: "math_number", fields: { NUM: 50 } } },
+                            BLUE: { shadow: { type: "math_number", fields: { NUM: 0 } } }
+                        }
+                    },
+                    {
+                        kind: "block", type: "colour_blend",
+                        inputs: {
+                            COLOUR1: { shadow: { type: "field_colour", fields: { COLOUR: "#ff0000" } } },
+                            COLOUR2: { shadow: { type: "field_colour", fields: { COLOUR: "#0000ff" } } },
+                            RATIO: { shadow: { type: "math_number", fields: { NUM: 0.5 } } }
+                        }
+                    }
+                ]
+            },
+            {
+                kind: "category", name: t("turtle"), colour: "#2dd4bf",
+                contents: [
+                    {
+                        kind: "block", type: "turtle_move",
+                        inputs: { STEPS: { shadow: { type: "math_number", fields: { NUM: 40 } } } }
+                    },
+                    {
+                        kind: "block", type: "turtle_turn",
+                        inputs: { ANGLE: { shadow: { type: "math_number", fields: { NUM: 90 } } } }
+                    },
+                    { kind: "block", type: "turtle_pen" },
+                    {
+                        kind: "block", type: "turtle_width",
+                        inputs: { WIDTH: { shadow: { type: "math_number", fields: { NUM: 2 } } } }
+                    },
+                    {
+                        kind: "block", type: "turtle_set_colour",
+                        inputs: { COLOUR: { shadow: { type: "field_colour", fields: { COLOUR: "#27c99a" } } } }
+                    },
+                    { kind: "block", type: "turtle_visibility" },
+                    {
+                        kind: "block", type: "turtle_print",
+                        inputs: { TEXT: { shadow: { type: "text", fields: { TEXT: "Hi" } } } }
+                    }
+                ]
+            },
+            {
+                kind: "category", name: t("maze"), colour: "#8b5cf6",
+                contents: [
+                    { kind: "block", type: "maze_move_forward" },
+                    { kind: "block", type: "maze_turn" },
+                    { kind: "block", type: "maze_repeat_until_goal" },
+                    { kind: "block", type: "maze_if_path" },
+                    { kind: "block", type: "maze_if_else_path" }
+                ]
+            }
+        ]
+    };
+}
+
+function defineCustomBlocks() {
+    Blockly.defineBlocksWithJsonArray([
+        {
+            type: "field_colour",
+            message0: "%1",
+            args0: [{ type: "field_colour", name: "COLOUR", colour: "#ff0000" }],
+            output: "Colour",
+            colour: 20
+        },
+        {
+            type: "colour_random",
+            message0: "random colour",
+            output: "Colour",
+            colour: 20
+        },
+        {
+            type: "colour_rgb",
+            message0: "colour with red %1 green %2 blue %3",
+            args0: [
+                { type: "input_value", name: "RED", check: "Number" },
+                { type: "input_value", name: "GREEN", check: "Number" },
+                { type: "input_value", name: "BLUE", check: "Number" }
+            ],
+            output: "Colour",
+            colour: 20
+        },
+        {
+            type: "colour_blend",
+            message0: "blend colour 1 %1 colour 2 %2 ratio %3",
+            args0: [
+                { type: "input_value", name: "COLOUR1", check: "Colour" },
+                { type: "input_value", name: "COLOUR2", check: "Colour" },
+                { type: "input_value", name: "RATIO", check: "Number" }
+            ],
+            output: "Colour",
+            colour: 20
+        },
+        {
+            type: "turtle_move",
+            message0: "move %1 by %2",
+            args0: [
+                { type: "field_dropdown", name: "DIR", options: [["forward", "FORWARD"], ["backward", "BACKWARD"]] },
+                { type: "input_value", name: "STEPS", check: "Number" }
+            ],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_turn",
+            message0: "turn %1 by %2",
+            args0: [
+                { type: "field_dropdown", name: "DIR", options: [["right ↻", "RIGHT"], ["left ↺", "LEFT"]] },
+                { type: "input_value", name: "ANGLE", check: "Number" }
+            ],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_pen",
+            message0: "pen %1",
+            args0: [{ type: "field_dropdown", name: "STATE", options: [["down", "DOWN"], ["up", "UP"]] }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_width",
+            message0: "set width to %1",
+            args0: [{ type: "input_value", name: "WIDTH", check: "Number" }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_set_colour",
+            message0: "set colour to %1",
+            args0: [{ type: "input_value", name: "COLOUR", check: "Colour" }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_visibility",
+            message0: "%1 turtle",
+            args0: [{ type: "field_dropdown", name: "VIS", options: [["hide", "HIDE"], ["show", "SHOW"]] }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "turtle_print",
+            message0: "print %1",
+            args0: [{ type: "input_value", name: "TEXT" }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 168
+        },
+        {
+            type: "maze_move_forward",
+            message0: "move forward",
+            previousStatement: null,
+            nextStatement: null,
+            colour: 258
+        },
+        {
+            type: "maze_turn",
+            message0: "turn %1",
+            args0: [{ type: "field_dropdown", name: "DIR", options: [["left ↺", "LEFT"], ["right ↻", "RIGHT"]] }],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 258
+        },
+        {
+            type: "maze_repeat_until_goal",
+            message0: "repeat until goal %1 do %2",
+            args0: [
+                { type: "field_label", name: "GOAL", text: "★" },
+                { type: "input_statement", name: "DO" }
+            ],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 120
+        },
+        {
+            type: "maze_if_path",
+            message0: "if path %1 do %2",
+            args0: [
+                { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
+                { type: "input_statement", name: "DO" }
+            ],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 210
+        },
+        {
+            type: "maze_if_else_path",
+            message0: "if path %1 do %2 else %3",
+            args0: [
+                { type: "field_dropdown", name: "DIR", options: [["ahead", "AHEAD"], ["left", "LEFT"], ["right", "RIGHT"]] },
+                { type: "input_statement", name: "DO" },
+                { type: "input_statement", name: "ELSE" }
+            ],
+            previousStatement: null,
+            nextStatement: null,
+            colour: 210
+        }
+    ]);
+}
+
+function makeRgbHex(r, g, b) {
+    const toHex = v => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * 2.55)))
+        .toString(16).padStart(2, "0");
+    return "#" + toHex(r) + toHex(g) + toHex(b);
+}
+
+function blendColours(c1, c2, ratio) {
+    const a = String(c1).replace("#", "").padEnd(6, "0");
+    const b = String(c2).replace("#", "").padEnd(6, "0");
+    const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+    const parts = [0, 2, 4].map(i => {
+        const x = parseInt(a.slice(i, i + 2), 16) || 0;
+        const y = parseInt(b.slice(i, i + 2), 16) || 0;
+        return Math.round(x * (1 - r) + y * r).toString(16).padStart(2, "0");
+    });
+    return "#" + parts.join("");
+}
+
+function registerGenerators() {
+    generators = {};
+    if (window.javascript?.javascriptGenerator) generators.javascript = window.javascript.javascriptGenerator;
+    if (window.python?.pythonGenerator) generators.python = window.python.pythonGenerator;
+    if (window.php?.phpGenerator) generators.php = window.php.phpGenerator;
+    if (window.lua?.luaGenerator) generators.lua = window.lua.luaGenerator;
+    if (window.dart?.dartGenerator) generators.dart = window.dart.dartGenerator;
+
+    const random = {
+        javascript: '("#" + Math.floor(Math.random() * 16777216).toString(16).padStart(6, "0"))',
+        python: '("#%06x" % __import__("random").randint(0, 16777215))',
+        php: 'sprintf("#%06x", mt_rand(0, 16777215))',
+        lua: 'string.format("#%06x", math.random(0, 16777215))',
+        dart: '"#" + DateTime.now().microsecondsSinceEpoch.toRadixString(16).padLeft(6, "0").substring(0, 6)'
+    };
+
+    Object.entries(generators).forEach(([lang, gen]) => {
+        gen.forBlock.field_colour = block => [JSON.stringify(block.getFieldValue("COLOUR")), gen.ORDER_ATOMIC];
+        gen.forBlock.colour_random = () => [random[lang], gen.ORDER_ATOMIC];
+        gen.forBlock.colour_rgb = block => {
+            const r = gen.valueToCode(block, "RED", gen.ORDER_NONE) || "0";
+            const g = gen.valueToCode(block, "GREEN", gen.ORDER_NONE) || "0";
+            const b = gen.valueToCode(block, "BLUE", gen.ORDER_NONE) || "0";
+            if (lang === "javascript") return [`makeRgbHex(${r}, ${g}, ${b})`, gen.ORDER_FUNCTION_CALL];
+            return [JSON.stringify("#ff0000"), gen.ORDER_ATOMIC];
+        };
+        gen.forBlock.colour_blend = block => {
+            const c1 = gen.valueToCode(block, "COLOUR1", gen.ORDER_NONE) || '"#ff0000"';
+            const c2 = gen.valueToCode(block, "COLOUR2", gen.ORDER_NONE) || '"#0000ff"';
+            const ratio = gen.valueToCode(block, "RATIO", gen.ORDER_NONE) || "0.5";
+            if (lang === "javascript") return [`blendColours(${c1}, ${c2}, ${ratio})`, gen.ORDER_FUNCTION_CALL];
+            return [c1, gen.ORDER_ATOMIC];
+        };
+    });
+
+    if (generators.javascript) {
+        const js = generators.javascript;
+        js.forBlock.text_print = block => {
+            const value = js.valueToCode(block, "TEXT", js.ORDER_NONE) || "''";
+            return `console.log(${value});\n`;
+        };
+        js.forBlock.turtle_move = block => {
+            const dir = block.getFieldValue("DIR");
+            const steps = js.valueToCode(block, "STEPS", js.ORDER_NONE) || "0";
+            return `__turtleMove(${JSON.stringify(dir)}, ${steps});\n`;
+        };
+        js.forBlock.turtle_turn = block => {
+            const dir = block.getFieldValue("DIR");
+            const angle = js.valueToCode(block, "ANGLE", js.ORDER_NONE) || "0";
+            return `__turtleTurn(${JSON.stringify(dir)}, ${angle});\n`;
+        };
+        js.forBlock.turtle_pen = block => `__turtlePen(${JSON.stringify(block.getFieldValue("STATE"))});\n`;
+        js.forBlock.turtle_width = block => `__turtleWidth(${js.valueToCode(block, "WIDTH", js.ORDER_NONE) || "1"});\n`;
+        js.forBlock.turtle_set_colour = block => `__turtleSetColour(${js.valueToCode(block, "COLOUR", js.ORDER_NONE) || '"#27c99a"'});\n`;
+        js.forBlock.turtle_visibility = block => `__turtleVisibility(${JSON.stringify(block.getFieldValue("VIS"))});\n`;
+        js.forBlock.turtle_print = block => `__turtlePrint(${js.valueToCode(block, "TEXT", js.ORDER_NONE) || "''"});\n`;
+
+        js.forBlock.maze_move_forward = () => `__mazeMoveForward();\n`;
+        js.forBlock.maze_turn = block => `__mazeTurn(${JSON.stringify(block.getFieldValue("DIR"))});\n`;
+        js.forBlock.maze_repeat_until_goal = block => {
+            const branch = js.statementToCode(block, "DO");
+            return `let __mazeGuard = 0;\nwhile (!__mazeAtGoal()) {\n  if (++__mazeGuard > 250) { console.log("Dừng vòng lặp Maze an toàn."); break; }\n${branch}}\n`;
+        };
+        js.forBlock.maze_if_path = block => {
+            const dir = block.getFieldValue("DIR");
+            const branch = js.statementToCode(block, "DO");
+            return `if (__mazeHasPath(${JSON.stringify(dir)})) {\n${branch}}\n`;
+        };
+        js.forBlock.maze_if_else_path = block => {
+            const dir = block.getFieldValue("DIR");
+            const branchDo = js.statementToCode(block, "DO");
+            const branchElse = js.statementToCode(block, "ELSE");
+            return `if (__mazeHasPath(${JSON.stringify(dir)})) {\n${branchDo}} else {\n${branchElse}}\n`;
+        };
+    }
+}
+
+// Sân khấu Turtle & Maze
+const stageCanvas = document.getElementById("stageCanvas");
+const stageCtx = stageCanvas.getContext("2d");
+
+const MAZE_MAP = [
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1, 2, 1],
+    [1, 0, 1, 0, 1, 0, 1],
+    [1, 0, 1, 0, 0, 0, 1],
+    [1, 0, 1, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 1, 1]
+];
+
+const stage = {
+    x: 140,
+    y: 105,
+    angle: -90,
+    penDown: true,
+    width: 2,
+    colour: "#27c99a",
+    visible: true,
+    mazeX: 1,
+    mazeY: 1,
+    mazeDir: 0
+};
+
+function drawMaze() {
+    const cell = 26;
+    const ox = (stageCanvas.width - MAZE_MAP[0].length * cell) / 2;
+    const oy = (stageCanvas.height - MAZE_MAP.length * cell) / 2;
+    stageCtx.clearRect(0, 0, stageCanvas.width, stageCanvas.height);
+
+    for (let r = 0; r < MAZE_MAP.length; r++) {
+        for (let c = 0; c < MAZE_MAP[r].length; c++) {
+            const v = MAZE_MAP[r][c];
+            stageCtx.fillStyle = v === 1 ? "#334661" : v === 2 ? "#166534" : "#182538";
+            stageCtx.fillRect(ox + c * cell, oy + r * cell, cell - 2, cell - 2);
+            if (v === 2) {
+                stageCtx.fillStyle = "#86efac";
+                stageCtx.font = "bold 13px sans-serif";
+                stageCtx.fillText("★", ox + c * cell + 7, oy + r * cell + 17);
+            }
+        }
+    }
+
+    const px = ox + stage.mazeX * cell + cell / 2 - 1;
+    const py = oy + stage.mazeY * cell + cell / 2 - 1;
+    stageCtx.fillStyle = "#38bdf8";
+    stageCtx.beginPath();
+    stageCtx.arc(px, py, 7, 0, Math.PI * 2);
+    stageCtx.fill();
+}
+
+function drawTurtle() {
+    if (!stage.visible) return;
+    const rad = (stage.angle * Math.PI) / 180;
+    stageCtx.save();
+    stageCtx.translate(stage.x, stage.y);
+    stageCtx.rotate(rad);
+    stageCtx.fillStyle = "#facc15";
+    stageCtx.beginPath();
+    stageCtx.moveTo(8, 0);
+    stageCtx.lineTo(-6, -5);
+    stageCtx.lineTo(-3, 0);
+    stageCtx.lineTo(-6, 5);
+    stageCtx.closePath();
+    stageCtx.fill();
+    stageCtx.restore();
+}
+
+function resetStage() {
+    stage.x = stageCanvas.width / 2;
+    stage.y = stageCanvas.height / 2;
+    stage.angle = -90;
+    stage.penDown = true;
+    stage.width = 2;
+    stage.colour = "#27c99a";
+    stage.visible = true;
+    stage.mazeX = 1;
+    stage.mazeY = 1;
+    stage.mazeDir = 0;
+
+    const mode = document.getElementById("stageMode").value;
+    if (mode === "maze") {
+        document.getElementById("stageNote").textContent = "Maze: Đưa điểm xanh tới ô ★ (không dùng màu).";
+        drawMaze();
+    } else {
+        document.getElementById("stageNote").textContent = "Turtle: Vẽ bằng khối Turtle & Colours.";
+        stageCtx.clearRect(0, 0, stageCanvas.width, stageCanvas.height);
+        drawTurtle();
+    }
+}
+
+function getStageRuntime() {
+    const mode = document.getElementById("stageMode").value;
+    function requireTurtle(name) {
+        if (mode !== "turtle") throw new Error(`Khối "${name}" chỉ dành cho chế độ Turtle.`);
+    }
+    function requireMaze(name) {
+        if (mode !== "maze") throw new Error(`Khối "${name}" chỉ dành cho chế độ Maze.`);
+    }
+    function deltaForDir(d) {
+        if (d === 0) return [1, 0];
+        if (d === 1) return [0, 1];
+        if (d === 2) return [-1, 0];
+        return [0, -1];
+    }
+    function dirForRel(rel) {
+        if (rel === "LEFT") return (stage.mazeDir + 3) % 4;
+        if (rel === "RIGHT") return (stage.mazeDir + 1) % 4;
+        return stage.mazeDir;
+    }
+
+    return {
+        __turtleMove(dir, steps) {
+            requireTurtle("move");
+            const dist = Number(steps) || 0;
+            const sign = dir === "BACKWARD" ? -1 : 1;
+            const rad = (stage.angle * Math.PI) / 180;
+            const nx = stage.x + Math.cos(rad) * dist * sign;
+            const ny = stage.y + Math.sin(rad) * dist * sign;
+            if (stage.penDown) {
+                stageCtx.strokeStyle = stage.colour;
+                stageCtx.lineWidth = Math.max(1, Number(stage.width) || 1);
+                stageCtx.beginPath();
+                stageCtx.moveTo(stage.x, stage.y);
+                stageCtx.lineTo(nx, ny);
+                stageCtx.stroke();
+            }
+            stage.x = nx;
+            stage.y = ny;
+        },
+        __turtleTurn(dir, angle) {
+            requireTurtle("turn");
+            const deg = Number(angle) || 0;
+            stage.angle += dir === "LEFT" ? -deg : deg;
+        },
+        __turtlePen(state) {
+            requireTurtle("pen");
+            stage.penDown = state === "DOWN";
+        },
+        __turtleWidth(w) {
+            requireTurtle("set width to");
+            stage.width = Number(w) || 1;
+        },
+        __turtleSetColour(col) {
+            requireTurtle("set colour to");
+            stage.colour = col || "#27c99a";
+        },
+        __turtleVisibility(vis) {
+            requireTurtle("visibility");
+            stage.visible = vis === "SHOW";
+        },
+        __turtlePrint(txt) {
+            requireTurtle("print");
+            stageCtx.fillStyle = stage.colour;
+            stageCtx.font = '14px "Helvetica Neue", "Segoe UI", sans-serif';
+            stageCtx.fillText(String(txt), stage.x, stage.y);
+        },
+        __mazeHasPath(rel) {
+            requireMaze("if path");
+            const [dx, dy] = deltaForDir(dirForRel(rel));
+            const nx = stage.mazeX + dx;
+            const ny = stage.mazeY + dy;
+            return Boolean(MAZE_MAP[ny] && MAZE_MAP[ny][nx] !== undefined && MAZE_MAP[ny][nx] !== 1);
+        },
+        __mazeMoveForward() {
+            requireMaze("move forward");
+            if (this.__mazeHasPath("AHEAD")) {
+                const [dx, dy] = deltaForDir(stage.mazeDir);
+                stage.mazeX += dx;
+                stage.mazeY += dy;
+                drawMaze();
+            }
+        },
+        __mazeTurn(rel) {
+            requireMaze("turn");
+            stage.mazeDir = dirForRel(rel);
+            drawMaze();
+        },
+        __mazeAtGoal() {
+            requireMaze("repeat until goal");
+            return MAZE_MAP[stage.mazeY][stage.mazeX] === 2;
+        }
+    };
+}
+
+// Khóa chọn danh mục lần đầu
+function applyCategoryLockVisual() {
+    if (!workspace) return;
+    const tb = workspace.getToolbox();
+    if (!tb || typeof tb.getToolboxItems !== "function") return;
+    tb.getToolboxItems().forEach(item => {
+        const el = typeof item.getDiv === "function" ? item.getDiv() : null;
+        if (!el) return;
+        if (!lockedCategoryName) {
+            el.style.pointerEvents = "";
+            el.style.opacity = "";
+        } else {
+            const match = typeof item.getName === "function" && item.getName() === lockedCategoryName;
+            el.style.pointerEvents = match ? "auto" : "none";
+            el.style.opacity = match ? "1" : "0.4";
+        }
+    });
+}
+
+function unlockCategories() {
+    lockedCategoryName = null;
+    applyCategoryLockVisual();
+}
+
+function bindCategoryLock() {
+    if (!workspace) return;
+    workspace.addChangeListener(event => {
+        if (event.type === Blockly.Events.TOOLBOX_ITEM_SELECT && event.newItem) {
+            if (!lockedCategoryName) {
+                lockedCategoryName = event.newItem;
+                applyCategoryLockVisual();
+            } else if (event.newItem !== lockedCategoryName) {
+                const tb = workspace.getToolbox();
+                const keep = tb?.getToolboxItems?.().find(i => typeof i.getName === "function" && i.getName() === lockedCategoryName);
+                if (keep && typeof tb.setSelectedItem === "function") {
+                    tb.setSelectedItem(keep);
+                }
+            }
+        }
+    });
+}
+
+function getWorkspaceXmlText() {
+    return Blockly.Xml.domToPrettyText(Blockly.Xml.workspaceToDom(workspace));
+}
+
+function getSelectedCode() {
+    if (selectedFormat === "xml") return getWorkspaceXmlText();
+    if (selectedFormat === "json") return JSON.stringify(Blockly.serialization.workspaces.save(workspace), null, 2);
+    if (!generators[selectedFormat]) return "// Chưa tải bộ chuyển mã cho ngôn ngữ này";
+    return generators[selectedFormat].workspaceToCode(workspace);
+}
+
+function updateCode() {
+    if (!workspace || selectedFormat === "blocks") return;
+    try {
+        document.getElementById("code").textContent = getSelectedCode() || "// Chưa có mã";
+    } catch (error) {
+        document.getElementById("code").textContent = "Lỗi tạo mã: " + error.message;
+    }
+}
+
+function downloadXml() {
+    if (!workspace) return;
+    const blob = new Blob([getWorkspaceXmlText()], { type: "application/xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "blockly-project.xml";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    switchView("workspace");
+    document.body.classList.remove("blocks-only");
+    resizeWorkspace();
+    document.getElementById("output").textContent = t("xmlSaved");
+    document.getElementById("status").textContent = t("success");
+}
+
+function formatLogArg(arg) {
+    if (typeof arg === "object" && arg !== null) {
+        try { return JSON.stringify(arg); } catch { return String(arg); }
+    }
+    return String(arg);
+}
+
+function resizeWorkspace() {
+    if (workspace && currentViewName === "workspace") {
         Blockly.svgResize(workspace);
-      }
+    }
+}
+
+function runCode() {
+    switchView("workspace");
+    resetStage();
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
+
+    if (selectedFormat === "blocks") {
+        document.body.classList.remove("blocks-only");
+        resizeWorkspace();
     }
 
-    // Khởi tạo ban đầu
-    const savedRenderer = localStorage.getItem(STORAGE_KEYS.renderer) || "zelos";
-    document.getElementById("rendererSelect").value = savedRenderer;
-    const prof = getProfile();
-    document.getElementById("profileNameInput").value = prof.name;
-    document.getElementById("profileRoleInput").value = prof.role;
+    output.textContent = "";
+    status.textContent = t("running");
 
-    initWorkspace(savedRenderer);
+    try {
+        if (!generators.javascript) throw new Error("Thiếu trình chạy JavaScript.");
+        const code = generators.javascript.workspaceToCode(workspace);
+        if (!code.trim()) {
+            output.textContent = t("empty");
+            status.textContent = t("error");
+            return;
+        }
+
+        const rt = getStageRuntime();
+        const logs = [];
+        const originalLog = console.log;
+        console.log = (...args) => {
+            originalLog(...args);
+            logs.push(args.map(formatLogArg).join(" "));
+        };
+
+        try {
+            const runner = new Function(
+                "blendColours",
+                "makeRgbHex",
+                "__turtleMove",
+                "__turtleTurn",
+                "__turtlePen",
+                "__turtleWidth",
+                "__turtleSetColour",
+                "__turtleVisibility",
+                "__turtlePrint",
+                "__mazeHasPath",
+                "__mazeMoveForward",
+                "__mazeTurn",
+                "__mazeAtGoal",
+                code
+            );
+            runner(
+                blendColours,
+                makeRgbHex,
+                rt.__turtleMove.bind(rt),
+                rt.__turtleTurn.bind(rt),
+                rt.__turtlePen.bind(rt),
+                rt.__turtleWidth.bind(rt),
+                rt.__turtleSetColour.bind(rt),
+                rt.__turtleVisibility.bind(rt),
+                rt.__turtlePrint.bind(rt),
+                rt.__mazeHasPath.bind(rt),
+                rt.__mazeMoveForward.bind(rt),
+                rt.__mazeTurn.bind(rt),
+                rt.__mazeAtGoal.bind(rt)
+            );
+        } finally {
+            console.log = originalLog;
+        }
+
+        if (document.getElementById("stageMode").value === "turtle") {
+            drawTurtle();
+        } else if (rt.__mazeAtGoal()) {
+            logs.push("✓ Đã tới đích Maze!");
+        }
+
+        output.textContent = logs.length ? logs.join("\n") + "\n\n" + t("done") : t("noPrint");
+        status.textContent = t("success");
+    } catch (error) {
+        output.textContent = "❌ " + error.message;
+        status.textContent = t("error");
+    }
+}
+
+function saveProject() {
+    if (!workspace) return;
+
+    const user = getCurrentUser() || "guest";
+    const map = getProjectsMap();
+    const list = map[user] || [];
+    const existing = list.find(item => item.id === activeProjectId);
+
+    const defaultName = existing?.name || `Project ${list.length + 1}`;
+    const entered = prompt("Đặt tên cho project:", defaultName);
+    if (entered === null) return;
+
+    const defaultDesc = existing?.description || "";
+    const enteredDesc = prompt("Mô tả project (description):", defaultDesc);
+    if (enteredDesc === null) return;
+
+    const projectName = entered.trim() || defaultName;
+    const projectId = existing?.id || ("proj_" + Date.now());
+    const record = {
+        id: projectId,
+        name: projectName,
+        description: enteredDesc.trim(),
+        savedAt: new Date().toISOString(),
+        language: currentLang,
+        workspace: Blockly.serialization.workspaces.save(workspace)
+    };
+
+    map[user] = existing ? list.map(item => (item.id === projectId ? record : item)) : [record, ...list];
+    setProjectsMap(map);
+    activeProjectId = projectId;
+
+    renderProjectsList();
+    renderHomeView();
+    switchView("workspace");
+    document.body.classList.remove("blocks-only");
+    resizeWorkspace();
+    document.getElementById("output").textContent = `✓ Đã lưu project "${projectName}".`;
+    document.getElementById("status").textContent = t("success");
+}
+
+function loadSavedProjectFromBrowser() {
+    if (!workspace) return false;
+
+    const user = getCurrentUser() || "guest";
+    const list = getProjectsMap()[user] || [];
+    workspace.clear();
+
+    const target = activeProjectId
+        ? (list.find(item => item.id === activeProjectId) || null)
+        : (list[0] || null);
+
+    if (!target) {
+        activeProjectId = null;
+        updateCode();
+        return false;
+    }
+
+    activeProjectId = target.id;
+    Blockly.serialization.workspaces.load(target.workspace, workspace);
+    updateCode();
+    return true;
+}
+
+function clearWorkspace() {
+    if (!workspace) return;
+    switchView("workspace");
+    if (confirm(t("confirm"))) {
+        workspace.clear();
+        activeProjectId = null;
+        unlockCategories();
+        resetStage();
+        document.getElementById("output").textContent = t("cleared");
+        document.getElementById("code").textContent = "// Mã nguồn sẽ xuất hiện ở đây";
+        updateCode();
+    }
+}
+
+function loadScript(src, optional = false, timeoutMs = 8000) {
+    return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        const timer = setTimeout(() => {
+            if (optional) resolve(false);
+            else reject(new Error("Quá thời gian tải " + src));
+        }, timeoutMs);
+        s.onload = () => {
+            clearTimeout(timer);
+            resolve(true);
+        };
+        s.onerror = () => {
+            clearTimeout(timer);
+            if (optional) resolve(false);
+            else reject(new Error("Không tải được " + src));
+        };
+        document.head.appendChild(s);
+    });
+}
+
+async function ensureBlocklyLang(langKey) {
+    const msgCode = I18N[langKey]?.blocklyMsg || "en";
+    if (loadedMsgLangs.has(msgCode)) return;
+    await loadScript(`${activeCdnBase}msg/${msgCode}.js`, true);
+    loadedMsgLangs.add(msgCode);
+}
+
+async function applyLanguage(lang) {
+    currentLang = lang;
+    await ensureBlocklyLang(lang);
+
+    document.getElementById("appTitle").textContent = t("app");
+    document.getElementById("loginBtn").textContent = t("login");
+    document.getElementById("registerBtn").textContent = t("register");
+    document.getElementById("logoutBtn").textContent = t("logout");
+    document.getElementById("usernameLabel").textContent = t("username");
+    document.getElementById("passwordLabel").textContent = t("password");
+    document.getElementById("cancelAuthBtn").textContent = t("cancel");
+    document.getElementById("submitAuthBtn").textContent = t("confirmBtn");
+    document.getElementById("homeTabBtn").textContent = t("home");
+    document.getElementById("projectsTabBtn").textContent = t("projects");
+    document.getElementById("classTabBtn").textContent = t("classroom");
+    document.getElementById("projectsHeading").textContent = t("projectsHeading");
+    document.getElementById("saveBtn").textContent = t("save");
+    document.getElementById("xmlBtn").textContent = t("downloadXml");
+    document.getElementById("clearBtn").textContent = t("clear");
+    document.getElementById("runBtn").textContent = t("run");
+    document.getElementById("workspaceLabel").textContent = t("workspace");
+    document.getElementById("outputTitle").textContent = t("outputTitle");
+    renderAuthUI();
+    renderProfileBox();
+    renderViewedProfileBox();
+
+    if (selectedFormat === "blocks") document.getElementById("codeTitle").textContent = t("codeTitle");
+
+    defineCustomBlocks();
+
+    if (workspace) {
+        const state = Blockly.serialization.workspaces.save(workspace);
+        workspace.updateToolbox(makeToolbox());
+        Blockly.serialization.workspaces.load(state, workspace);
+        applyCategoryLockVisual();
+        resizeWorkspace();
+        updateCode();
+    }
+}
+
+function selectFormat(format) {
+    selectedFormat = format;
+    document.querySelectorAll(".format-tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.format === format);
+    });
+
+    if (format === "blocks") {
+        document.body.classList.add("blocks-only");
+        document.getElementById("codeTitle").textContent = t("codeTitle");
+        document.getElementById("status").textContent = "● BLOCKS";
+    } else {
+        document.body.classList.remove("blocks-only");
+        document.getElementById("codeTitle").textContent = "〈/〉 " + format.toUpperCase();
+        document.getElementById("status").textContent = "● READY";
+        updateCode();
+    }
+    resizeWorkspace();
+}
+
+document.querySelectorAll(".format-tab").forEach(tab => {
+    tab.addEventListener("click", () => selectFormat(tab.dataset.format));
+});
+
+window.addEventListener("resize", resizeWorkspace);
+
+async function loadCoreBlockly() {
+    for (const base of CDN_LIST) {
+        try {
+            activeCdnBase = base;
+            await loadScript(base + "blockly_compressed.js");
+            await loadScript(base + "blocks_compressed.js");
+            return;
+        } catch {
+            // Thử CDN tiếp theo
+        }
+    }
+    throw new Error("Không tải được core Blockly từ CDN.");
+}
+
+async function init() {
+    renderAuthUI();
+    renderProfileBox();
+    renderHomeView();
+    renderClassroomView();
     resetStage();
-    renderHeader();
-    renderClassroom();
-    renderDrafts();
-  </script>
+    document.body.classList.add("blocks-only");
+
+    try {
+        await loadCoreBlockly();
+        await Promise.all([
+            loadScript(activeCdnBase + "javascript_compressed.js", true),
+            loadScript(activeCdnBase + "python_compressed.js", true),
+            loadScript(activeCdnBase + "php_compressed.js", true),
+            loadScript(activeCdnBase + "lua_compressed.js", true),
+            loadScript(activeCdnBase + "dart_compressed.js", true)
+        ]);
+
+        const saved = localStorage.getItem("blocklyLanguage") || "vi";
+        currentLang = saved;
+        document.getElementById("language").value = saved;
+
+        await ensureBlocklyLang(saved);
+        defineCustomBlocks();
+        registerGenerators();
+
+        const theme = Blockly.Theme.defineTheme("workspaceTheme", {
+            base: Blockly.Themes.Classic,
+            fontStyle: {
+                family: '"Helvetica Neue", "Segoe UI", Helvetica, sans-serif',
+                weight: "normal",
+                size: 12
+            },
+            categoryStyles: {
+                logic_category: { colour: "#5C81A6" },
+                loop_category: { colour: "#5CA65C" },
+                math_category: { colour: "#5C68A6" },
+                text_category: { colour: "#2A9D8F" },
+                variable_category: { colour: "#A65C81" },
+                list_category: { colour: "#745CA6" },
+                procedure_category: { colour: "#B45AC8" }
+            },
+            componentStyles: {
+                workspaceBackgroundColour: "#ffffff",
+                toolboxBackgroundColour: "#172536",
+                toolboxForegroundColour: "#ffffff",
+                flyoutBackgroundColour: "#26384d",
+                flyoutForegroundColour: "#ffffff",
+                flyoutOpacity: 1,
+                scrollbarColour: "#8794a5",
+                insertionMarkerColour: "#27c99a",
+                insertionMarkerOpacity: 0.3
+            }
+        });
+
+        workspace = Blockly.inject("blocklyDiv", {
+            toolbox: makeToolbox(),
+            renderer: "thrasos",
+            theme: theme,
+            grid: { spacing: 20, length: 2, colour: "#c7cbd1", snap: true },
+            zoom: { controls: true, wheel: true, startScale: 1, maxScale: 2, minScale: 0.5 },
+            trashcan: true,
+            move: { scrollbars: true, drag: true, wheel: true }
+        });
+
+        bindCategoryLock();
+        workspace.addChangeListener(updateCode);
+
+        document.getElementById("language").addEventListener("change", async e => {
+            localStorage.setItem("blocklyLanguage", e.target.value);
+            await applyLanguage(e.target.value);
+        });
+
+        await applyLanguage(saved);
+        loadSavedProjectFromBrowser();
+        selectFormat("blocks");
+        document.getElementById("output").textContent = t("ready");
+    } catch (error) {
+        document.body.classList.remove("blocks-only");
+        document.getElementById("output").textContent =
+            "Không tải được Blockly: " + error.message + "\nHãy kiểm tra mạng và tải lại trang.";
+        document.getElementById("status").textContent = "● LOAD ERROR";
+    }
+}
+
+init();
+</script>
 </body>
 </html>
